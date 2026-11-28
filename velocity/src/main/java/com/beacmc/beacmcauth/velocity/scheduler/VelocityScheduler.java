@@ -21,7 +21,7 @@ public class VelocityScheduler implements TaskScheduler {
     }
 
     @Override
-    public TaskScheduler runTaskDelay(Runnable runnable, long delay, TimeUnit timeUnit) {
+    public TaskScheduler runTask(Runnable runnable, long delay, TimeUnit timeUnit) {
         task = proxyServer.getScheduler()
                 .buildTask(VelocityBeacmcAuth.getInstance(), runnable)
                 .repeat(delay, timeUnit)

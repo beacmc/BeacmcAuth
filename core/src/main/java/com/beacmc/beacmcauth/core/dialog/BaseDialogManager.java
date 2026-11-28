@@ -64,10 +64,11 @@ public class BaseDialogManager implements DialogManager {
     }
 
     @Override
-    public Dialog buildAndSave(@NotNull String dialogKey,
-                               @NotNull Function<DialogManager, Dialog> function,
-                               @NotNull Map<String, ?> placeholders) {
-
+    public Dialog getAndSaveDialog(
+            @NotNull String dialogKey,
+            @NotNull Function<DialogManager, Dialog> function,
+            @NotNull Map<String, ?> placeholders
+    ) {
         DialogUniqueId cacheId = new DynamicUniqueId(dialogKey + placeholders.entrySet().stream()
                 .map(e -> e.getKey() + "-" + e.getValue())
                 .collect(Collectors.joining(",")));

@@ -1,5 +1,9 @@
 package com.beacmc.beacmcauth.api.config;
 
+import com.beacmc.beacmcauth.api.config.settings.AccountLimiterSettings;
+import com.beacmc.beacmcauth.api.config.settings.Argon2Settings;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.config.settings.DatabaseSettings;
 import com.beacmc.beacmcauth.api.crypto.hash.Hash;
 import com.beacmc.beacmcauth.api.dialog.DialogCreator;
 import com.beacmc.beacmcauth.api.server.Server;
@@ -18,7 +22,7 @@ public interface Config {
 
     Hash getPasswordHash();
 
-    Integer getBCryptRounds();
+    int getBCryptRounds();
 
     Argon2Settings getArgon2Settings();
 
@@ -34,7 +38,7 @@ public interface Config {
 
     List<String> getWhitelistCommands();
 
-    Integer getPasswordAttempts();
+    int getPasswordAttempts();
 
     DatabaseSettings getDatabaseSettings();
 
@@ -42,11 +46,11 @@ public interface Config {
 
     int getLoginMessageSendDelaySeconds();
 
-    Integer getSessionTime();
+    int getSessionTime();
 
-    Integer getTimePerLogin();
+    int getTimePerLogin();
 
-    Integer getTimePerRegister();
+    int getTimePerRegister();
 
     boolean isRegisterRepeatPassword();
 

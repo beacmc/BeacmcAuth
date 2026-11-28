@@ -5,7 +5,7 @@ import com.beacmc.beacmcauth.api.auth.protection.AntiBruteForceManager;
 import com.beacmc.beacmcauth.api.auth.protection.model.AttemptResult;
 import com.beacmc.beacmcauth.api.auth.protection.model.RiskContext;
 import com.beacmc.beacmcauth.api.auth.protection.model.RiskType;
-import com.beacmc.beacmcauth.api.config.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

@@ -1,6 +1,8 @@
 package com.beacmc.beacmcauth.core.util.runnable;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
+import com.beacmc.beacmcauth.api.auth.AuthManager;
+import com.beacmc.beacmcauth.api.auth.AuthenticatingStep;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.api.config.social.TelegramConfig;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
@@ -20,6 +22,7 @@ public class TelegramRunnable implements Runnable {
     private final String message;
     private final Integer maxTimeAuth;
     private final SocialManager manager;
+    private final AuthManager authManager;
     private final ServerPlayer player;
     private final BeacmcAuth plugin;
     private final TaskScheduler task;
@@ -31,6 +34,7 @@ public class TelegramRunnable implements Runnable {
         this.player = player;
         this.plugin = plugin;
         this.manager = plugin.getSocialManager();
+        this.authManager = plugin.getAuthManager();
         this.protectedPlayer = protectedPlayer;
         Config config = plugin.getConfig();
         TelegramConfig telegramConfig = plugin.getTelegramConfig();
@@ -47,27 +51,26 @@ public class TelegramRunnable implements Runnable {
         stay = messageSendDelay * 20 + 5;
         out = 0;
 
-        task = plugin.getProxy().runTaskDelay(this, 1, TimeUnit.SECONDS);
+        task = player != null
+                ? plugin.getProxy().runTask(this, 1, TimeUnit.SECONDS)
+                : null;
     }
 
     @Override
     public void run() {
-        if (player == null) {
-            task.cancel();
-            return;
-        }
-
         final Config config = plugin.getConfig();
         final ConfirmationPlayer confirmationPlayer = manager.getConfirmationByPlayer(protectedPlayer);
 
         if (confirmationPlayer == null
+                || authManager.isAuthenticated(player)
+                || authManager.getCurrentAuthStep(player.getUniqueId()) != AuthenticatingStep.SOCIAL_CONFIRMATION
                 || confirmationPlayer.getCurrentConfirmation() == null
                 || !manager.getConfirmationPlayers().contains(confirmationPlayer)
                 || confirmationPlayer.getCurrentConfirmation().getType() != SocialType.TELEGRAM
                 || !player.isConnected()) {
             task.cancel();
             player.sendTitle("", "", 0, 10, 0);
-            plugin.getSongManager().stop(player.getUUID());
+            plugin.getSongManager().stop(player.getUniqueId());
             return;
         }
 
@@ -77,7 +80,7 @@ public class TelegramRunnable implements Runnable {
             player.disconnect(config.getMessages().getTimeIsUp());
             manager.getConfirmationPlayers().remove(confirmationPlayer);
             task.cancel();
-            plugin.getSongManager().stop(player.getUUID());
+            plugin.getSongManager().stop(player.getUniqueId());
             return;
         }
 

@@ -2,17 +2,19 @@ package com.beacmc.beacmcauth.api.social;
 
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 
-public interface SocialPlayer<T, ID> {
+import java.util.concurrent.CompletableFuture;
 
-    void sendPrivateMessage(String message, Object keyboard);
+public interface SocialPlayer<T> {
 
-    default void sendPrivateMessage(String message) {
-        sendPrivateMessage(message, null);
+    CompletableFuture<Void> sendPrivateMessage(String message, Object keyboard);
+
+    default CompletableFuture<Void> sendPrivateMessage(String message) {
+        return sendPrivateMessage(message, null);
     }
 
-    ID getID();
-
     boolean checkAccountLink(ProtectedPlayer player);
+
+    long getID();
 
     T getOriginalSocialPlayer();
 }

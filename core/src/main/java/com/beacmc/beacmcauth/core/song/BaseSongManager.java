@@ -77,7 +77,7 @@ public class BaseSongManager implements SongManager {
     @Override
     public void stop(UUID uuid) {
         playing.stream()
-                .filter(execute -> execute.getPlayer().getUUID().equals(uuid))
+                .filter(execute -> execute.getPlayer().getUniqueId().equals(uuid))
                 .findFirst()
                 .ifPresent(songPlayer -> {
                     songPlayer.stop();
@@ -87,7 +87,7 @@ public class BaseSongManager implements SongManager {
 
     @Override
     public void stopAll() {
-        playing.forEach(songPlayer -> stop(songPlayer.getPlayer().getUUID()));
+        playing.forEach(songPlayer -> stop(songPlayer.getPlayer().getUniqueId()));
         playing.clear();
     }
 

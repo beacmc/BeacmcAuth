@@ -16,8 +16,8 @@ public class BungeeScheduler implements TaskScheduler {
     }
 
     @Override
-    public TaskScheduler runTaskDelay(Runnable runnable, long delay, TimeUnit timeUnit) {
-       task = scheduler.schedule(BungeeBeacmcAuth.getInstance(), runnable, 0, delay, timeUnit);
+    public TaskScheduler runTask(Runnable runnable, long period, TimeUnit timeUnit) {
+       task = scheduler.schedule(BungeeBeacmcAuth.getInstance(), runnable, 0, period, timeUnit);
        return this;
     }
 

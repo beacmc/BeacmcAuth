@@ -1,5 +1,6 @@
 package com.beacmc.beacmcauth.api.server;
 
+import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.scheduler.TaskScheduler;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -18,6 +19,26 @@ public interface Proxy {
 
     ServerPlayer getPlayer(String name);
 
+    default ServerPlayer getPlayer(@NotNull ProtectedPlayer player) {
+        return getPlayer(player.getUniqueId());
+    }
+
+    default boolean isOnline(UUID uuid) {
+        return getPlayer(uuid) != null;
+    }
+
+    default boolean isOnline(String name) {
+        return getPlayer(name) != null;
+    }
+
+    default boolean isOnline(@NotNull ProtectedPlayer player) {
+        return isOnline(player.getUniqueId());
+    }
+
+    default boolean isOnline(@NotNull ServerPlayer player) {
+        return isOnline(player.getUniqueId());
+    }
+
     List<ServerPlayer> getPlayers();
 
     ProxyType getType();
@@ -28,7 +49,7 @@ public interface Proxy {
 
     void shutdown();
 
-    TaskScheduler runTaskDelay(Runnable runnable, long delay, TimeUnit timeUnit);
+    TaskScheduler runTask(Runnable runnable, long period, TimeUnit timeUnit);
 
     TaskScheduler runTaskLater(Runnable runnable, long delay, TimeUnit timeUnit);
 

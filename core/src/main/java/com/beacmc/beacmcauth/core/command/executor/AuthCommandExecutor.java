@@ -1,33 +1,29 @@
 package com.beacmc.beacmcauth.core.command.executor;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
-import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.command.CommandSender;
 import com.beacmc.beacmcauth.api.command.executor.CommandExecutor;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.database.Database;
-import com.beacmc.beacmcauth.api.database.dao.ProtectedPlayerDao;
-import com.beacmc.beacmcauth.api.logger.ServerLogger;
-import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
+import com.beacmc.beacmcauth.api.social.SocialManager;
+import com.beacmc.beacmcauth.api.social.SocialType;
 import org.jetbrains.annotations.Nullable;
 
-import java.sql.SQLException;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 public class AuthCommandExecutor implements CommandExecutor {
 
-    private final ProtectedPlayerDao dao;
-    private final Database database;
     private final BeacmcAuth plugin;
-    private final AuthManager authManager;
-    private final ServerLogger logger;
+    private final AccountService accountService;
+    private final SocialManager socialManager;
 
     public AuthCommandExecutor(BeacmcAuth plugin) {
-        this.database = plugin.getDatabase();
-        this.dao = database.getProtectedPlayerDao();
         this.plugin = plugin;
-        this.authManager = plugin.getAuthManager();
-        this.logger = plugin.getServerLogger();
+        this.socialManager = plugin.getSocialManager();
+        this.accountService = plugin.getDatabase().getAccountService();
     }
 
     @Override
@@ -36,12 +32,12 @@ public class AuthCommandExecutor implements CommandExecutor {
 
         if (!sender.hasPermission("beacmcauth.admin")) return;
 
-        if (args.length >= 1 && args[0].equalsIgnoreCase("reload")) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
             handleReloadConfig(sender, args);
             return;
         }
 
-        if (args.length >= 2) {
+        if (args.length == 2) {
             switch (args[0]) {
                 case "delete" -> handleDeleteAccount(sender, args);
                 case "disablepremium" -> handleDisablePremium(sender, args);
@@ -49,12 +45,11 @@ public class AuthCommandExecutor implements CommandExecutor {
             return;
         }
 
-        if (args.length >= 3) {
+        if (args.length == 3) {
             switch (args[0]) {
                 case "changepass" -> handleChangePassword(sender, args);
                 case "unlink" -> handleUnlinkSocial(sender, args);
             }
-
             return;
         }
 
@@ -71,111 +66,100 @@ public class AuthCommandExecutor implements CommandExecutor {
 
     private void handleDeleteAccount(CommandSender sender, String[] args) {
         final Config config = plugin.getConfig();
+        final ConfigMessages messages = config.getMessages();
 
-        authManager.getProtectedPlayer(args[1].toLowerCase()).thenAccept(protectedPlayer -> {
+        accountService.getProtectedPlayer(args[1]).thenCompose(protectedPlayer -> {
             if (protectedPlayer == null) {
-                sender.sendMessage(config.getMessages().getAccountNotFound());
-                return;
+                sender.sendMessage(messages.getAccountNotFound());
+                return CompletableFuture.completedFuture(null);
             }
 
-            @Nullable ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
-
-            try {
-                if (player != null) {
-                    player.disconnect(config.getMessages().getYourAccountDeletedDisconnect());
+            return accountService.deleteAccount(protectedPlayer).thenAccept(result -> {
+                if (result) {
+                    @Nullable ServerPlayer player = plugin.getProxy()
+                            .getPlayer(protectedPlayer.getLowercaseName());
+                    if (player != null) {
+                        player.disconnect(messages.getYourAccountDeletedDisconnect());
+                    }
+                    sender.sendMessage(messages.getAccountDeleted());
                 }
-                dao.delete(protectedPlayer);
-                database.getPlayersCache().removeCache(protectedPlayer);
-                sender.sendMessage(config.getMessages().getAccountDeleted());
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            });
         }).exceptionally(e -> {
-            logger.error("AuthCommandExecutor#handleDeleteAccount have " + e.getCause().getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
+            sender.sendMessage(messages.getInternalErrorMessage());
+            e.printStackTrace();
             return null;
         });
     }
 
     private void handleUnlinkSocial(CommandSender sender, String[] args) {
         final Config config = plugin.getConfig();
+        final ConfigMessages messages = config.getMessages();
 
-        authManager.getProtectedPlayer(args[1].toLowerCase()).thenAccept(protectedPlayer -> {
+        accountService.getProtectedPlayer(args[1]).thenCompose(protectedPlayer -> {
             if (protectedPlayer == null) {
-                sender.sendMessage(config.getMessages().getAccountNotFound());
-                return;
+                sender.sendMessage(messages.getAccountNotFound());
+                return CompletableFuture.completedFuture(null);
             }
 
-            String social = args[2].toLowerCase();
-
-            try {
-                ProtectedPlayer updated = switch (social) {
-                    case "telegram" -> protectedPlayer.setTelegram(0);
-                    case "discord" -> protectedPlayer.setDiscord(0);
-                    default -> null;
-                };
-
-                if (updated == null) {
-                    sender.sendMessage(config.getMessages().getAuthHelp());
-                    return;
-                }
-
-                dao.createOrUpdate(updated);
-                database.getPlayersCache().updateCache(updated);
-                sender.sendMessage(config.getMessages().getAccountUnlinked());
-            } catch (SQLException e) {
-                e.printStackTrace();
+            String social = args[2];
+            SocialType socialType = SocialType.getSocialType(social);
+            if (socialType == null) {
+                sender.sendMessage(messages.getAuthHelp());
+                return CompletableFuture.completedFuture(null);
             }
+
+            return Objects.requireNonNull(socialManager.getSocialByType(socialType))
+                    .unlinkPlayer(protectedPlayer)
+                    .thenAccept(ignored -> sender.sendMessage(messages.getAccountUnlinked()));
         }).exceptionally(e -> {
-            logger.error("AuthCommandExecutor#handleUnlinkSocial have " + e.getCause().getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
+            sender.sendMessage(messages.getInternalErrorMessage());
+            e.printStackTrace();
             return null;
         });
     }
 
     private void handleDisablePremium(CommandSender sender, String[] args) {
         final Config config = plugin.getConfig();
+        final ConfigMessages messages = config.getMessages();
 
-        authManager.getProtectedPlayer(args[1].toLowerCase()).thenAccept(protectedPlayer -> {
+        accountService.getProtectedPlayer(args[1]).thenCompose(protectedPlayer -> {
             if (protectedPlayer == null) {
-                sender.sendMessage(config.getMessages().getAccountNotFound());
-                return;
+                sender.sendMessage(messages.getAccountNotFound());
+                return CompletableFuture.completedFuture(null);
             }
 
-            try {
-                dao.createOrUpdate(protectedPlayer.setOnlineUuid(null));
-                database.getPlayersCache().updateCache(protectedPlayer);
-                sender.sendMessage(config.getMessages().getAccountDisabledPremium());
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            return accountService.disableLicenseStatus(protectedPlayer)
+                    .thenAccept(ignored ->
+                            sender.sendMessage(messages.getAccountDisabledPremium()));
         }).exceptionally(e -> {
-            logger.error("AuthCommandExecutor#handleUnlinkSocial have " + e.getCause().getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
+            sender.sendMessage(messages.getInternalErrorMessage());
+            e.printStackTrace();
             return null;
         });
     }
 
     private void handleChangePassword(CommandSender sender, String[] args) {
         final Config config = plugin.getConfig();
+        final ConfigMessages messages = config.getMessages();
 
-        authManager.getProtectedPlayer(args[1].toLowerCase()).thenAccept(protectedPlayer -> {
+        accountService.getProtectedPlayer(args[1]).thenCompose(protectedPlayer -> {
             if (protectedPlayer == null) {
-                sender.sendMessage(config.getMessages().getAccountNotFound());
-                return;
+                sender.sendMessage(messages.getAccountNotFound());
+                return CompletableFuture.completedFuture(null);
             }
 
             if (!protectedPlayer.isRegister()) {
-                sender.sendMessage(config.getMessages().getAccountNotFound());
-                return;
+                sender.sendMessage(messages.getAccountNotFound());
+                return CompletableFuture.completedFuture(null);
             }
 
             String password = args[2];
-            authManager.changePassword(protectedPlayer, password);
-            sender.sendMessage(config.getMessages().getAccountPasswordChanged());
+            return accountService.changePassword(protectedPlayer, password)
+                    .thenAccept(ignored ->
+                            sender.sendMessage(messages.getAccountPasswordChanged()));
         }).exceptionally(e -> {
-            logger.error("AuthCommandExecutor#handleChangePassword have " + e.getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
+            sender.sendMessage(messages.getInternalErrorMessage());
+            e.printStackTrace();
             return null;
         });
     }

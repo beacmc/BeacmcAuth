@@ -6,11 +6,10 @@ import com.beacmc.beacmcauth.api.auth.protection.AntiBruteForceManager;
 import com.beacmc.beacmcauth.api.auth.protection.AwaitingDangerousCommand;
 import com.beacmc.beacmcauth.api.auth.protection.ProtectionManager;
 import com.beacmc.beacmcauth.api.auth.protection.attack.AttackStatusProvider;
-import com.beacmc.beacmcauth.api.config.DangerousCommandConfirmationSettings;
 import com.beacmc.beacmcauth.api.config.ProtectionConfig;
+import com.beacmc.beacmcauth.api.config.settings.DangerousCommandConfirmationSettings;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +21,6 @@ import java.util.UUID;
 
 @Getter
 @Setter
-@RequiredArgsConstructor
 @Accessors(chain = true)
 public class BaseProtectionManager implements ProtectionManager {
 
@@ -31,6 +29,11 @@ public class BaseProtectionManager implements ProtectionManager {
     private final BeacmcAuth plugin;
     private @Nullable AttackStatusProvider attackStatusProvider;
     private AntiBruteForceManager antiBruteForceManager;
+
+    public BaseProtectionManager(BeacmcAuth plugin) {
+        this.plugin = plugin;
+        this.antiBruteForceManager = new BaseAntiBruteForceManager(plugin);
+    }
 
     @Override
     public boolean isBlockedAction(AuthActionType actionType) {
@@ -57,7 +60,8 @@ public class BaseProtectionManager implements ProtectionManager {
         synchronized (awaitingDangerousCommands) {
             return awaitingDangerousCommands.stream()
                     .anyMatch(awaiting -> awaiting.uuid().equals(playerId)
-                            && awaiting.command().equals(command));
+                            && awaiting.command().equals(command)
+                            && awaiting.isValid());
         }
     }
 
@@ -69,23 +73,15 @@ public class BaseProtectionManager implements ProtectionManager {
         awaitingDangerousCommands.add(new AwaitingDangerousCommand(
                 playerId,
                 command,
-                settings.getConfirmationLifetimeMillis()
+                System.currentTimeMillis() + settings.getConfirmationLifetimeMillis()
         ));
-    }
-
-    @Override
-    public AntiBruteForceManager getAntiBruteForceManager() {
-        if (antiBruteForceManager == null) {
-            antiBruteForceManager = new BaseAntiBruteForceManager(plugin);
-        }
-        return antiBruteForceManager;
     }
 
     @Override
     public void clearPlayerCache(ServerPlayer player) {
         synchronized (awaitingDangerousCommands) {
             awaitingDangerousCommands.removeIf(awaiting ->
-                    awaiting.uuid().equals(player.getUUID()));
+                    awaiting.uuid().equals(player.getUniqueId()));
         }
     }
 }

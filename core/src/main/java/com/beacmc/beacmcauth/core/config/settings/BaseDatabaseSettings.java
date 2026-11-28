@@ -1,8 +1,8 @@
-package com.beacmc.beacmcauth.core.config;
+package com.beacmc.beacmcauth.core.config.settings;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
-import com.beacmc.beacmcauth.api.config.DatabaseSettings;
-import com.beacmc.beacmcauth.api.config.HikariSettings;
+import com.beacmc.beacmcauth.api.config.settings.DatabaseSettings;
+import com.beacmc.beacmcauth.api.config.settings.HikariSettings;
 import com.beacmc.beacmcauth.api.database.DatabaseType;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
@@ -21,7 +21,10 @@ public class BaseDatabaseSettings implements DatabaseSettings {
     private String database = "database_name";
     private String username = "username";
     private String password = "password";
-    @Comment({"", "Disabling this feature is strongly discouraged.", " In the event of a failed connection to the database, players will be able to access the server without a password!"})
+    @Comment({"",
+            "Disabling this feature is strongly discouraged.",
+            " In the event of a failed connection to the database,",
+            " players will be able to access the server without a password!"})
     private boolean stopServerOnFailedConnection = true;
     private HikariConfig hikariSettings = new HikariConfig();
 
@@ -39,6 +42,7 @@ public class BaseDatabaseSettings implements DatabaseSettings {
         private int maximumPoolSize = 10;
         private int minimumIdle = 2;
         private long connectionTimeout = 30_000;
+        @Comment("You can add custom properties")
         private Map<String, String> dataSourceProperties = Map.of(
                 "tcpKeepAlive", "true",
                 "useServerPrepStmts", "true"

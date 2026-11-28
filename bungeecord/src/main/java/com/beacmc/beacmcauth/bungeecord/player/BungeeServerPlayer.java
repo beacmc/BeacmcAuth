@@ -15,6 +15,7 @@ import net.md_5.bungee.api.event.ServerConnectEvent;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.util.UUID;
 
 @ToString
@@ -37,7 +38,7 @@ public class BungeeServerPlayer implements ServerPlayer {
     }
 
     @Override
-    public UUID getUUID() {
+    public UUID getUniqueId() {
         return player.getUniqueId();
     }
 
@@ -103,8 +104,11 @@ public class BungeeServerPlayer implements ServerPlayer {
 
     @Override
     public InetAddress getInetAddress() {
-        InetSocketAddress socket = player.getAddress();
-        return socket != null ? socket.getAddress() : null;
+        SocketAddress socket = player.getSocketAddress();
+        if (socket instanceof InetSocketAddress socketAddress) {
+            return socketAddress.getAddress();
+        }
+        return null;
     }
 
     @Override

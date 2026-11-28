@@ -1,6 +1,8 @@
 package com.beacmc.beacmcauth.core.util.runnable;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
+import com.beacmc.beacmcauth.api.auth.AuthManager;
+import com.beacmc.beacmcauth.api.auth.AuthenticatingStep;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.api.config.social.DiscordConfig;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
@@ -23,6 +25,7 @@ public class DiscordRunnable implements Runnable {
     private final BeacmcAuth plugin;
     private final TaskScheduler task;
     private final SocialManager manager;
+    private final AuthManager authManager;
     private final ProtectedPlayer protectedPlayer;
     private final int messageSendDelay;
     private Integer timer;
@@ -32,6 +35,7 @@ public class DiscordRunnable implements Runnable {
         this.plugin = plugin;
         this.protectedPlayer = protectedPlayer;
         this.manager = plugin.getSocialManager();
+        this.authManager = plugin.getAuthManager();
         Config config = plugin.getConfig();
         DiscordConfig discordConfig = plugin.getDiscordConfig();
 
@@ -47,26 +51,25 @@ public class DiscordRunnable implements Runnable {
         stay = messageSendDelay * 20 + 5;
         out = 0;
 
-        task = plugin.getProxy().runTaskDelay(this, 1, TimeUnit.SECONDS);
+        task = player != null
+                ? plugin.getProxy().runTask(this, 1, TimeUnit.SECONDS)
+                : null;
     }
 
     @Override
     public void run() {
-        if (player == null) {
-            task.cancel();
-            return;
-        }
-
         final Config config = plugin.getConfig();
         final ConfirmationPlayer confirmationPlayer = manager.getConfirmationByPlayer(protectedPlayer);
 
         if (confirmationPlayer == null
+                || authManager.isAuthenticated(player)
+                || authManager.getCurrentAuthStep(player.getUniqueId()) != AuthenticatingStep.SOCIAL_CONFIRMATION
                 || confirmationPlayer.getCurrentConfirmation() == null
                 || !manager.getConfirmationPlayers().contains(confirmationPlayer)
                 || confirmationPlayer.getCurrentConfirmation().getType() != SocialType.DISCORD
                 || !player.isConnected()) {
             task.cancel();
-            plugin.getSongManager().stop(player.getUUID());
+            plugin.getSongManager().stop(player.getUniqueId());
             player.sendTitle("", "", 0, 10, 0);
             return;
         }
@@ -77,7 +80,7 @@ public class DiscordRunnable implements Runnable {
             player.disconnect(config.getMessages().getTimeIsUp());
             manager.getConfirmationPlayers().remove(confirmationPlayer);
             task.cancel();
-            plugin.getSongManager().stop(player.getUUID());
+            plugin.getSongManager().stop(player.getUniqueId());
             return;
         }
 

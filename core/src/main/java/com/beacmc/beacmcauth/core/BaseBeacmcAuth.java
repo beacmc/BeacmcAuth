@@ -86,14 +86,11 @@ public class BaseBeacmcAuth implements BeacmcAuth {
             configLoader = new BaseConfigLoader();
             reloadAllConfigurations();
 
+
             database = new BaseDatabase(this);
-            database.init();
+            database.connect();
 
             authManager = new BaseAuthManager(this);
-
-            dialogManager = new BaseDialogManager(this);
-            this.reloadDialogs();
-            dialogManager.registerDefaultListeners();
 
             eventManager = new BaseEventManager(serverLogger);
             protectionManager = new BaseProtectionManager(this);
@@ -123,6 +120,10 @@ public class BaseBeacmcAuth implements BeacmcAuth {
             songManager = new BaseSongManager(this);
             songManager.loadSongs(songs);
 
+            dialogManager = new BaseDialogManager(this);
+            this.reloadDialogs();
+            dialogManager.registerDefaultListeners();
+
             commandManager = new BaseCommandManager();
             commandManager.register("register", new RegisterCommandExecutor(this));
             commandManager.register("login", new LoginCommandExecutor(this));
@@ -131,14 +132,10 @@ public class BaseBeacmcAuth implements BeacmcAuth {
             commandManager.register("auth", new AuthCommandExecutor(this));
             commandManager.register("premium", new PremiumCommandExecutor(this));
             commandManager.register("crack", new CrackCommandExecutor(this));
-            commandManager.register("alts", new AltsCommandExecutor(this, authManager));
-            commandManager.register("logout", new LogoutCommandExecutor(this, authManager));
+            commandManager.register("alts", new AltsCommandExecutor(this));
+            commandManager.register("logout", new LogoutCommandExecutor(this));
         } catch (Exception e) {
-            serverLogger.error("Error when turning on the server");
-            serverLogger.error("Message: %s" + e.getMessage());
-            if (config.isDebugEnabled()) {
-                e.printStackTrace();
-            }
+            e.printStackTrace();
             proxy.shutdown();
         }
         return this;
@@ -156,11 +153,23 @@ public class BaseBeacmcAuth implements BeacmcAuth {
 
     @Override
     public void reloadAllConfigurations() {
-        config = configLoader.load(new File(getDataFolder(), "config.yml"), BaseConfig.class, new BaseConfig())
-                .setPlugin(this);
-        telegramConfig = configLoader.load(new File(getDataFolder(), "telegram.yml"), BaseTelegramConfig.class, new BaseTelegramConfig());
-        discordConfig = configLoader.load(new File(getDataFolder(), "discord.yml"), BaseDiscordConfig.class, new BaseDiscordConfig());
-        protectionConfig = configLoader.load(new File(getDataFolder(), "protection.yml"), BaseProtectionConfig.class, new BaseProtectionConfig());
+        config = configLoader.load(
+                new File(getDataFolder(), "config.yml"),
+                BaseConfig.class
+        ).setPlugin(this);
+
+        telegramConfig = configLoader.load(
+                new File(getDataFolder(), "telegram.yml"),
+                BaseTelegramConfig.class
+        );
+        discordConfig = configLoader.load(
+                new File(getDataFolder(), "discord.yml"),
+                BaseDiscordConfig.class
+        );
+        protectionConfig = configLoader.load(
+                new File(getDataFolder(), "protection.yml"),
+                BaseProtectionConfig.class
+        );
     }
 
     @Override

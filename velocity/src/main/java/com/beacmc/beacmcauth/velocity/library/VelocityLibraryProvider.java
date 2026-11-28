@@ -7,7 +7,10 @@ import com.beacmc.beacmcauth.velocity.VelocityBeacmcAuth;
 public class VelocityLibraryProvider extends VelocityLibraryManager<VelocityBeacmcAuth> implements LibraryProvider {
 
     public VelocityLibraryProvider(VelocityBeacmcAuth velocityAuth) {
-        super(velocityAuth, velocityAuth.getVelocityLogger(), velocityAuth.getDataDirectory(), velocityAuth.getVelocityProxyServer().getPluginManager());
+        super(velocityAuth,
+                velocityAuth.getVelocityLogger(),
+                velocityAuth.getDataDirectory(),
+                velocityAuth.getVelocityProxyServer().getPluginManager());
         addMavenCentral();
         addSonatype();
         addJCenter();

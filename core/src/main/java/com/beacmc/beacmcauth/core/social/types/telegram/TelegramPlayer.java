@@ -9,8 +9,10 @@ import com.pengrad.telegrambot.request.SendMessage;
 import lombok.ToString;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.concurrent.CompletableFuture;
+
 @ToString
-public class TelegramPlayer implements SocialPlayer<User, Long> {
+public class TelegramPlayer implements SocialPlayer<User> {
 
     private final User user;
     private final TelegramSocial social;
@@ -20,14 +22,20 @@ public class TelegramPlayer implements SocialPlayer<User, Long> {
         this.social = social;
     }
 
+    public TelegramPlayer(TelegramSocial social, long userId) {
+        this(social, new User(userId));
+    }
+
     @Override
-    public void sendPrivateMessage(String message, @Nullable Object keyboard) {
-        SendMessage sendMessage = new SendMessage(getID(), message)
-                .parseMode(ParseMode.HTML);
-        if (keyboard instanceof InlineKeyboardMarkup markup) {
-            sendMessage.replyMarkup(markup);
-        }
-        social.execute(sendMessage);
+    public CompletableFuture<Void> sendPrivateMessage(String message, @Nullable Object keyboard) {
+        return CompletableFuture.runAsync(() -> {
+            SendMessage sendMessage = new SendMessage(getID(), message)
+                    .parseMode(ParseMode.HTML);
+            if (keyboard instanceof InlineKeyboardMarkup markup) {
+                sendMessage.replyMarkup(markup);
+            }
+            social.execute(sendMessage);
+        }, TelegramExecutor.EXECUTOR_SERVICE);
     }
 
     @Override
@@ -36,7 +44,7 @@ public class TelegramPlayer implements SocialPlayer<User, Long> {
     }
 
     @Override
-    public Long getID() {
+    public long getID() {
         return user.id();
     }
 

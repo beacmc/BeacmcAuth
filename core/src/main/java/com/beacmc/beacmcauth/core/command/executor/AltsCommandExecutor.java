@@ -1,18 +1,24 @@
 package com.beacmc.beacmcauth.core.command.executor;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
-import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.command.CommandSender;
 import com.beacmc.beacmcauth.api.command.executor.CommandExecutor;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.config.ConfigMessages;
-import lombok.RequiredArgsConstructor;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
+import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 
-@RequiredArgsConstructor
+import java.util.concurrent.CompletableFuture;
+
 public class AltsCommandExecutor implements CommandExecutor {
 
     private final BeacmcAuth plugin;
-    private final AuthManager authManager;
+    private final AccountService accountService;
+
+    public AltsCommandExecutor(BeacmcAuth plugin) {
+        this.plugin = plugin;
+        this.accountService = plugin.getDatabase().getAccountService();
+    }
 
     @Override
     public void execute(CommandSender sender, String[] args) {
@@ -26,27 +32,25 @@ public class AltsCommandExecutor implements CommandExecutor {
             return;
         }
 
-        authManager.getProtectedPlayer(args[0].toLowerCase()).thenAccept(player -> {
+        accountService.getProtectedPlayer(args[0]).thenCompose(player -> {
             if (player == null) {
                 sender.sendMessage(messages.getAccountNotFound());
-                return;
+                return CompletableFuture.completedFuture(null);
             }
-            authManager.getAltAccounts(player.getRegisterIp()).thenAccept(altAccounts -> {
-                if (altAccounts == null || altAccounts.getNames().size() < 2) {
+            return accountService.getAlternativeAccounts(player).thenAccept(altAccounts -> {
+                if (altAccounts.size() < 2) {
                     sender.sendMessage(messages.getAltsAccountsEmpty());
                     return;
                 }
 
-                String message = String.join(", ", altAccounts.getNames());
+                String message = String.join(", ", altAccounts.stream()
+                        .map(ProtectedPlayer::getRealName)
+                        .toList());
                 sender.sendMessage(message);
-            }).exceptionally(e -> {
-                plugin.getServerLogger().error("AuthCommandExecutor#handleChangePassword have " + e.getCause().getClass().getSimpleName());
-                plugin.getServerLogger().error("Message: " + e.getMessage());
-                return null;
             });
         }).exceptionally(e -> {
-            plugin.getServerLogger().error("AuthCommandExecutor#handleChangePassword have " + e.getCause().getClass().getSimpleName());
-            plugin.getServerLogger().error("Message: " + e.getMessage());
+            sender.sendMessage(messages.getInternalErrorMessage());
+            e.printStackTrace();
             return null;
         });
     }

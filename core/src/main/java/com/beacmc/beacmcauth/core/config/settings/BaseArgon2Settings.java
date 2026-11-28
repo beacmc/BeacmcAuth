@@ -1,6 +1,6 @@
-package com.beacmc.beacmcauth.core.config;
+package com.beacmc.beacmcauth.core.config.settings;
 
-import com.beacmc.beacmcauth.api.config.Argon2Settings;
+import com.beacmc.beacmcauth.api.config.settings.Argon2Settings;
 import de.exlll.configlib.Configuration;
 import lombok.Getter;
 

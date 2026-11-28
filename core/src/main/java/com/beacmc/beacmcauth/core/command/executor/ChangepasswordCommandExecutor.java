@@ -6,29 +6,27 @@ import com.beacmc.beacmcauth.api.auth.action.AuthActionTypes;
 import com.beacmc.beacmcauth.api.command.CommandSender;
 import com.beacmc.beacmcauth.api.command.executor.CommandExecutor;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.config.ConfigMessages;
-import com.beacmc.beacmcauth.api.database.dao.ProtectedPlayerDao;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.event.type.ChangePasswordEvent;
-import com.beacmc.beacmcauth.api.logger.ServerLogger;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import com.beacmc.beacmcauth.core.cache.cooldown.GameCooldown;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
 public class ChangepasswordCommandExecutor implements CommandExecutor {
 
-    private final ProtectedPlayerDao dao;
     private final BeacmcAuth plugin;
     private final AuthManager authManager;
     private final GameCooldown cooldown;
-    private final ServerLogger logger;
+    private final AccountService accountService;
 
     public ChangepasswordCommandExecutor(BeacmcAuth plugin) {
-        dao = plugin.getDatabase().getProtectedPlayerDao();
         this.plugin = plugin;
         this.authManager = plugin.getAuthManager();
         this.cooldown = GameCooldown.getInstance();
-        this.logger = plugin.getServerLogger();
+        this.accountService = plugin.getDatabase().getAccountService();
     }
 
 
@@ -60,38 +58,37 @@ public class ChangepasswordCommandExecutor implements CommandExecutor {
 
         cooldown.createCooldown(player.getLowercaseName(), 5_000);
 
-        authManager.getProtectedPlayer(player.getLowercaseName())
-                .thenAccept(protectedPlayer -> {
-                    authManager.checkPassword(protectedPlayer, args[0]).thenAccept(result -> {
-                        if (!result) {
-                            player.sendMessage(messages.getOldPasswordWrong());
-                            return;
-                        }
+        accountService.getProtectedPlayer(player.getLowercaseName())
+                .thenCompose(protectedPlayer ->
+                        authManager.checkPassword(protectedPlayer, args[0]).thenCompose(result -> {
+                            if (!result) {
+                                player.sendMessage(messages.getOldPasswordWrong());
+                                return CompletableFuture.completedFuture(null);
+                            }
 
-                        if (!passwordPattern.matcher(args[1]).matches()) {
-                            player.sendMessage(messages.getInvalidPassword());
-                            return;
-                        }
+                            if (!passwordPattern.matcher(args[1]).matches()) {
+                                player.sendMessage(messages.getInvalidPassword());
+                                return CompletableFuture.completedFuture(null);
+                            }
 
-                        if (args[1].equals(args[0])) {
-                            player.sendMessage(messages.getPasswordsMatch());
-                            return;
-                        }
+                            if (args[1].equals(args[0])) {
+                                player.sendMessage(messages.getPasswordsMatch());
+                                return CompletableFuture.completedFuture(null);
+                            }
 
-                        String oldPass = protectedPlayer.getHashedPassword().getPassword();
+                            String oldPass = protectedPlayer.getHashedPassword().getPassword();
+                            String password = args[1];
 
-                        String password = args[1];
-                        authManager.changePassword(protectedPlayer, password);
-                        player.sendMessage(messages.getChangePasswordSuccess());
-                        plugin.getEventManager().fire(new ChangePasswordEvent(protectedPlayer, player, oldPass));
-                    }).exceptionally(e -> {
-                        logger.error("ChangepasswordCommandExecutor have " + e.getCause().getClass().getSimpleName());
-                        logger.error("Message: " + e.getMessage());
-                        return null;
-                    });
-                }).exceptionally(e -> {
-                    logger.error("ChangepasswordCommandExecutor have " + e.getCause().getClass().getSimpleName());
-                    logger.error("Message: " + e.getMessage());
+                            return accountService.changePassword(protectedPlayer, password)
+                                    .thenAccept(ignored -> {
+                                        player.sendMessage(messages.getChangePasswordSuccess());
+                                        plugin.getEventManager()
+                                                .fire(new ChangePasswordEvent(protectedPlayer, player, oldPass));
+                                    });
+                        })
+                ).exceptionally(e -> {
+                    sender.sendMessage(messages.getInternalErrorMessage());
+                    e.printStackTrace();
                     return null;
                 });
     }

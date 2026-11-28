@@ -23,21 +23,21 @@ public interface ProtectionManager {
     boolean isBlockedAction(String playerName, AuthActionType actionType);
 
     default boolean isAwaitingDangerousCommandConfirmation(ServerPlayer player, String command) {
-        return isAwaitingDangerousCommandConfirmation(player.getUUID(), command);
+        return isAwaitingDangerousCommandConfirmation(player.getUniqueId(), command);
     }
 
     default boolean isAwaitingDangerousCommandConfirmation(ProtectedPlayer protectedPlayer, String command) {
-        return isAwaitingDangerousCommandConfirmation(protectedPlayer.getUuid(), command);
+        return isAwaitingDangerousCommandConfirmation(protectedPlayer.getUniqueId(), command);
     }
 
     boolean isAwaitingDangerousCommandConfirmation(UUID playerId, String command);
 
     default void createAwaitingDangerousCommandConfirmation(ProtectedPlayer protectedPlayer, String command) {
-        createAwaitingDangerousCommandConfirmation(protectedPlayer.getUuid(), command);
+        createAwaitingDangerousCommandConfirmation(protectedPlayer.getUniqueId(), command);
     }
 
     default void createAwaitingDangerousCommandConfirmation(ServerPlayer player, String command) {
-        createAwaitingDangerousCommandConfirmation(player.getUUID(), command);
+        createAwaitingDangerousCommandConfirmation(player.getUniqueId(), command);
     }
 
     void createAwaitingDangerousCommandConfirmation(UUID playerId, String command);

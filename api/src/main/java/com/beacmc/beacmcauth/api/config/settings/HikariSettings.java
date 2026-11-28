@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.config;
+package com.beacmc.beacmcauth.api.config.settings;
 
 import com.zaxxer.hikari.HikariConfig;
 

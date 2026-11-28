@@ -2,11 +2,14 @@ package com.beacmc.beacmcauth.core.config;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.config.ConfigMessages;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
 import com.beacmc.beacmcauth.api.crypto.hash.Hash;
 import com.beacmc.beacmcauth.api.server.Server;
 import com.beacmc.beacmcauth.core.config.dialog.LoginDialogSettings;
 import com.beacmc.beacmcauth.core.config.dialog.RegisterDialogSettings;
+import com.beacmc.beacmcauth.core.config.settings.BaseAccountLimiterSettings;
+import com.beacmc.beacmcauth.core.config.settings.BaseArgon2Settings;
+import com.beacmc.beacmcauth.core.config.settings.BaseDatabaseSettings;
 import com.beacmc.beacmcauth.core.crypto.HashTypes;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
@@ -22,43 +25,91 @@ import java.util.regex.Pattern;
 @SuppressWarnings("FieldMayBeFinal")
 public class BaseConfig implements Config {
 
-    private Integer sessionTime = 60;
+    private int sessionTime = 60;
     private boolean debugEnabled = false;
-    private Integer timePerLogin = 60;
-    private Integer timePerRegister = 60;
+    private int timePerLogin = 60;
+    private int timePerRegister = 60;
     private int registerMessageSendDelaySeconds = 3;
     private int loginMessageSendDelaySeconds = 3;
-    private Hash passwordHash = HashTypes.BCRYPT2Y;
-    @Comment({"", "A parameter of the bcrypt password hashing algorithm that determines", "the computational cost and, consequently, the time required to compute the crypto."})
-    private Integer bCryptRounds = 12;
+    @Comment({
+            " ",
+            "Password hashing algorithm.",
+            " ",
+            "Available algorithms:",
+            " ",
+            "bcrypt_2b - Recommended BCrypt variant. Stable and widely supported.",
+            " ",
+            "bcrypt_2y - BCrypt variant commonly used by PHP applications.",
+            "            Suitable for compatibility with existing password hashes.",
+            " ",
+            "bcrypt_2a - Legacy BCrypt variant. Use only when compatibility is required.",
+            " ",
+            "bcrypt_2x - Vulnerable legacy BCrypt variant. Do not use.",
+            " ",
+            "argon2id - Recommended algorithm for new password hashes.",
+            "            Provides a good balance of resistance to GPU attacks",
+            "            and side-channel attacks.",
+            " ",
+            "argon2i - Argon2 variant with data-independent memory access.",
+            "           Less recommended than Argon2id for general password hashing.",
+            " ",
+            "argon2d - Argon2 variant with data-dependent memory access.",
+            "           Not recommended for password hashing in general applications.",
+            " ",
+            "Recommendations:",
+            " ",
+            "Use argon2id for new installations and new password hashes.",
+            "Use bcrypt_2b if BCrypt compatibility is required.",
+            "Avoid bcrypt_2x and argon2d.",
+            " ",
+            "BeacmcAuth automatically detects the algorithm used by stored password",
+            "hashes and verifies them accordingly.",
+            " ",
+            "When a password is successfully verified, BeacmcAuth can automatically",
+            "rehash it using the algorithm configured here if necessary.",
+            " ",
+            "No manual password migration or user action is required.",
+            " "
+    })
+    private Hash passwordHash = HashTypes.ARGON2ID;
+    @Comment({"",
+            "A parameter of the bcrypt password hashing algorithm that determines",
+            "the computational cost and, consequently, the time required to compute the crypto."})
+    private int bCryptRounds = 12;
     private BaseArgon2Settings argon2Settings = new BaseArgon2Settings();
-    private Integer passwordAttempts = 3;
+    private int passwordAttempts = 3;
 
-    @Comment({"", "Time unit types: DAYS, HOURS, MINUTES, SECONDS, MILLISECONDS, MICROSECONDS, NANOSECONDS"})
+    @Comment({"",
+            "Time unit types: DAYS, HOURS, MINUTES, SECONDS, MILLISECONDS, MICROSECONDS, NANOSECONDS"})
     private TimeUnit premiumCacheTimeUnit = TimeUnit.HOURS;
     private long premiumCacheTimeUnitValue = 1;
     private TimeUnit lifetimeOfTemporaryPremiumVerificationTimeUnit = TimeUnit.MINUTES;
     private long lifetimeOfTemporaryPremiumVerificationTimeUnitValue = 3;
 
-    @Comment({"", "Authorization servers and server lobby.", "Creation format: server-name:maximum-online"})
+    @Comment({"",
+            "Authorization servers and server lobby.",
+            "Creation format: server-name:maximum-online"})
     private List<String> authServers = List.of("auth-1:100", "auth-2:100");
     private List<String> lobbyServers = List.of("lobby-1:100", "lobby-2:100");
     @Comment("")
     private String linkCommand = "link";
-    @Comment({"", "Servers that cannot be accessed during authorization.", "Please observe the case sensitivity of server names!"})
+    @Comment({"",
+            "Servers that cannot be accessed during authorization.",
+            "Please observe the case sensitivity of server names!"})
     private List<String> disabledServers = List.of("anarchy-1", "anarchy-2");
-    @Comment({"", "Commands available upon authorization and registration"})
+    @Comment({"",
+            "Commands available upon authorization and registration"})
     private List<String> whitelistCommands = List.of("/l", "/log", "/login", "/reg", "/register", "/recovery");
     private boolean nameCaseControl = true;
     private Pattern nicknameRegex = Pattern.compile("[a-zA-Z0-9_]*");
     private boolean registerRepeatPassword = true;
     private Pattern passwordRegex = Pattern.compile("^[A-Za-z0-9!@#$%&*()\\-_=+\\[\\]{};:'\",.<>/?`~\\\\|]{8,64}$");
-    @Comment({"", "PacketEvents required"})
     private boolean nbsSongSupport = true;
     private String recoveryPasswordChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private BaseDatabaseSettings databaseSettings = new BaseDatabaseSettings();
     private BaseAccountLimiterSettings accountLimiterSettings = new BaseAccountLimiterSettings();
-    @Comment({"", "Note: This feature works in version 1.21.6 and later"})
+    @Comment({"",
+            "Note: This feature works in version 1.21.6 and later"})
     private boolean dialogEnabled = true;
     private RegisterDialogSettings registerDialogSettings = new RegisterDialogSettings();
     private LoginDialogSettings loginDialogSettings = new LoginDialogSettings();
@@ -145,6 +196,7 @@ public class BaseConfig implements Config {
                 &c&lWARNING!!!
                 &fThere was an internal error. Please contact the administration.
                 """;
+        String internalErrorMessage = "&cThe command could not be executed. Please notify the administration.";
 
         String nameCaseFailed = """
                 &7Your nickname does not match the nickname you registered under.

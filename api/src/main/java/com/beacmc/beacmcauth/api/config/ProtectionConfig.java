@@ -1,6 +1,8 @@
 package com.beacmc.beacmcauth.api.config;
 
 import com.beacmc.beacmcauth.api.auth.action.AuthActionType;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.DangerousCommandConfirmationSettings;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 

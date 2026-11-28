@@ -1,9 +1,9 @@
 package com.beacmc.beacmcauth.core.config;
 
 import com.beacmc.beacmcauth.api.auth.action.AuthActionTypes;
-import com.beacmc.beacmcauth.api.config.AntiBruteForceSettings;
-import com.beacmc.beacmcauth.api.config.DangerousCommandConfirmationSettings;
 import com.beacmc.beacmcauth.api.config.ProtectionConfig;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.DangerousCommandConfirmationSettings;
 import de.exlll.configlib.Comment;
 import de.exlll.configlib.Configuration;
 import lombok.AllArgsConstructor;
@@ -42,6 +42,10 @@ public class BaseProtectionConfig implements ProtectionConfig {
             AuthActionTypes.PREMIUM_AUTHENTICATION.getIdentifier(), false,
             AuthActionTypes.OPEN_AUTH_DIALOG.getIdentifier(), false
     );
+    @Comment({"",
+
+
+    })
     private Map<String, Boolean> blockedActionsOnAttack = Map.of(
             AuthActionTypes.LOGIN.getIdentifier(), false,
             AuthActionTypes.REGISTER.getIdentifier(), false,

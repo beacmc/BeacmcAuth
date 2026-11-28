@@ -24,6 +24,12 @@ public class Libraries {
             .version("3.5.0")
             .build();
 
+    public static final Library MYSQL = Library.builder()
+            .groupId("com.mysql")
+            .artifactId("mysql-connector-j")
+            .version("9.5.0")
+            .build();
+
     public static final Library SQLITE = Library.builder()
             .groupId("org{}xerial")
             .artifactId("sqlite-jdbc")

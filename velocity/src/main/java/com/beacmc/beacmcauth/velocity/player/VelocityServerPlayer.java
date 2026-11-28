@@ -33,7 +33,7 @@ public class VelocityServerPlayer implements ServerPlayer {
     }
 
     @Override
-    public UUID getUUID() {
+    public UUID getUniqueId() {
         return player.getUniqueId();
     }
 

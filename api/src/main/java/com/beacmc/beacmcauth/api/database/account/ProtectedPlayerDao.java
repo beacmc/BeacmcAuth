@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.database.dao;
+package com.beacmc.beacmcauth.api.database.account;
 
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.j256.ormlite.dao.Dao;

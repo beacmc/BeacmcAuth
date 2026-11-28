@@ -1,7 +1,7 @@
 package com.beacmc.beacmcauth.core.crypto;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
-import com.beacmc.beacmcauth.api.config.Argon2Settings;
+import com.beacmc.beacmcauth.api.config.settings.Argon2Settings;
 import com.beacmc.beacmcauth.api.crypto.CryptoExecutor;
 import com.beacmc.beacmcauth.api.crypto.hash.Hash;
 import de.mkammerer.argon2.Argon2;

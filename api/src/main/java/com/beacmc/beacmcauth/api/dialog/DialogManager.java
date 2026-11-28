@@ -50,7 +50,7 @@ public interface DialogManager {
 
     List<DialogClickListener> getDialogClickListeners();
 
-    Dialog buildAndSave(@NotNull String dialogKey, @NotNull Function<DialogManager, Dialog> function, @NotNull Map<String, ?> placeholders);
+    Dialog getAndSaveDialog(@NotNull String dialogKey, @NotNull Function<DialogManager, Dialog> function, @NotNull Map<String, ?> placeholders);
 
     boolean canShowDialog(ServerPlayer player);
 }

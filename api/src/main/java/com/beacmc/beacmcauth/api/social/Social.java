@@ -6,8 +6,9 @@ import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.social.keyboard.Keyboard;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
-public interface Social<T, ID> {
+public interface Social<T> {
 
     boolean isEnabled();
 
@@ -15,31 +16,35 @@ public interface Social<T, ID> {
 
     Object createKeyboard(Keyboard keyboard);
 
-    T getOriginalSocial();
-
     SocialType getType();
 
-    boolean isPlayerTwoFaEnabled(ProtectedPlayer player);
+    CompletableFuture<Void> switchPlayerTwoFa(ProtectedPlayer player, boolean enabled);
 
-    void switchPlayerTwoFa(ProtectedPlayer player, boolean enabled);
+    default boolean isPlayerTwoFaEnabled(ProtectedPlayer player) {
+        return getType().isTwoFaEnabled(player);
+    }
 
-    boolean isPlayerLinked(ProtectedPlayer player);
+    default boolean isPlayerLinked(ProtectedPlayer player) {
+        return getType().getId(player) != 0;
+    }
 
-    void linkPlayer(ProtectedPlayer player, Object id);
+    CompletableFuture<Void> linkPlayer(ProtectedPlayer player, long id);
 
-    void unlinkPlayer(ProtectedPlayer player);
-
-    String getLinkCommandPrefix();
+    CompletableFuture<Void> unlinkPlayer(ProtectedPlayer player);
 
     SocialConfig getSocialConfig();
 
-    AbstractCooldown<ID> getCooldownCache();
+    AbstractCooldown<Long> getCooldownCache();
 
-    boolean isCooldown(Object id);
+    boolean isCooldown(long id);
 
-    void createCooldown(Object id, long time);
+    void createCooldown(long id, long time);
 
-    boolean startConfirmation(ProtectedPlayer player);
+    CompletableFuture<Boolean> startConfirmation(ProtectedPlayer player);
 
-    List<ProtectedPlayer> getLinkedPlayersById(Object id);
+    CompletableFuture<List<ProtectedPlayer>> getLinkedPlayersById(long id);
+
+    String createInfoMessage(ProtectedPlayer player);
+
+    T getOriginalSocial();
 }

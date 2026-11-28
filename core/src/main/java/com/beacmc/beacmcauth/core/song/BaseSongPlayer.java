@@ -73,7 +73,7 @@ public final class BaseSongPlayer extends SongPlayer {
 
             float pitch = (float) Math.pow(2.0, (note.getKey() - 45) / 12.0);
             int instrument = note.getInstrument();
-            PlayerPosition pos = positionTracker.getPlayerPosition(getPlayer().getUUID());
+            PlayerPosition pos = positionTracker.getPlayerPosition(getPlayer().getUniqueId());
             String soundName;
 
             if (instrument >= 16) {

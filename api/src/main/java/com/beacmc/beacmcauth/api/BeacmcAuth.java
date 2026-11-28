@@ -21,7 +21,6 @@ import com.beacmc.beacmcauth.api.song.SongManager;
 
 import java.io.File;
 import java.io.InputStream;
-import java.util.concurrent.ExecutorService;
 
 public interface BeacmcAuth {
 
@@ -78,8 +77,6 @@ public interface BeacmcAuth {
     BeacmcAuth setServerLogger(ServerLogger serverLogger);
 
     LibraryProvider getLibraryProvider();
-
-    ExecutorService getExecutorService();
 
     SongManager getSongManager();
 

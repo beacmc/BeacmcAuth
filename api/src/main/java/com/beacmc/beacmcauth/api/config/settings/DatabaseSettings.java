@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.config;
+package com.beacmc.beacmcauth.api.config.settings;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.database.DatabaseType;

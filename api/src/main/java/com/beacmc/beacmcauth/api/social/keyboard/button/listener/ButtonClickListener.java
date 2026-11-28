@@ -6,5 +6,5 @@ import com.beacmc.beacmcauth.api.social.keyboard.button.Button;
 
 public interface ButtonClickListener {
 
-    void execute(SocialPlayer<?, ?> socialPlayer, Social<?, ?> social, Button button);
+    void execute(SocialPlayer<?> socialPlayer, Social<?> social, Button button);
 }
