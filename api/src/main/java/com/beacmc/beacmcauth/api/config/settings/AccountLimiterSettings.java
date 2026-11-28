@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.config;
+package com.beacmc.beacmcauth.api.config.settings;
 
 public interface AccountLimiterSettings {
 

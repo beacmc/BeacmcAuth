@@ -3,6 +3,7 @@ package com.beacmc.beacmcauth.core.auth;
 import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.auth.AuthenticatingPlayer;
+import com.beacmc.beacmcauth.api.auth.AuthenticatingStep;
 import com.beacmc.beacmcauth.api.auth.action.AuthActionTypes;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumChangerProvider;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumPlayer;
@@ -10,65 +11,58 @@ import com.beacmc.beacmcauth.api.auth.protection.AntiBruteForceManager;
 import com.beacmc.beacmcauth.api.auth.protection.ProtectionManager;
 import com.beacmc.beacmcauth.api.cache.Cache;
 import com.beacmc.beacmcauth.api.cache.ConcurrentCache;
-import com.beacmc.beacmcauth.api.config.AccountLimiterSettings;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.config.ConfigMessages;
+import com.beacmc.beacmcauth.api.config.settings.AccountLimiterSettings;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
 import com.beacmc.beacmcauth.api.crypto.CryptoRegistry;
 import com.beacmc.beacmcauth.api.crypto.hash.Hash;
 import com.beacmc.beacmcauth.api.crypto.hash.HashedPassword;
-import com.beacmc.beacmcauth.api.database.dao.ProtectedPlayerDao;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.dialog.DialogManager;
 import com.beacmc.beacmcauth.api.dialog.custom.DialogType;
 import com.beacmc.beacmcauth.api.event.type.AuthPremiumLoginEvent;
 import com.beacmc.beacmcauth.api.event.type.AuthSessionActiveEvent;
 import com.beacmc.beacmcauth.api.logger.ServerLogger;
-import com.beacmc.beacmcauth.api.model.AltAccounts;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.server.Server;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
-import com.beacmc.beacmcauth.api.social.SocialManager;
 import com.beacmc.beacmcauth.api.social.confirmation.ConfirmationPlayer;
 import com.beacmc.beacmcauth.api.song.SongManager;
-import com.beacmc.beacmcauth.core.util.FutureUtil;
 import com.beacmc.beacmcauth.core.util.runnable.LoginRunnable;
 import com.beacmc.beacmcauth.core.util.runnable.RegisterRunnable;
-import com.j256.ormlite.stmt.SelectArg;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.InetAddress;
-import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 public class BaseAuthManager implements AuthManager {
 
     private final BeacmcAuth plugin;
-    private final Cache<AuthenticatingPlayer, String> authenticatingPlayersCache;
+    @Getter
+    private final Cache<AuthenticatingPlayer, UUID> authenticatingPlayersCache;
     private final Cache<PremiumPlayer, String> premiumPlayers;
-    private final ProtectedPlayerDao dao;
-    private final Cache<AltAccounts, String> altAccountsCache;
     private final ServerLogger logger;
-    @Getter
     private final Cache<ProtectedPlayer, UUID> playerCache;
+    private final AccountService accountService;
     @Getter
-    private final ExecutorService executorService;
+    private final List<UUID> authenticatedPlayers;
 
     public BaseAuthManager(BeacmcAuth plugin) {
         this.plugin = plugin;
-        this.altAccountsCache = new ConcurrentCache<>();
-        this.executorService = plugin.getExecutorService();
         this.authenticatingPlayersCache = new ConcurrentCache<>();
         this.logger = plugin.getServerLogger();
         this.playerCache = plugin.getDatabase().getPlayersCache();
-        this.dao = plugin.getDatabase().getProtectedPlayerDao();
         this.premiumPlayers = new ConcurrentCache<>();
+        this.accountService = plugin.getDatabase().getAccountService();
+        this.authenticatedPlayers = Collections.synchronizedList(new ArrayList<>());
     }
 
     @Override
@@ -82,7 +76,7 @@ public class BaseAuthManager implements AuthManager {
 
             SongManager songManager = plugin.getSongManager();
             songManager.play(player, songManager.findRandomSong());
-            AuthenticatingPlayer authPlayer = authenticatingPlayersCache.getCacheData(player.getLowercaseName());
+            AuthenticatingPlayer authPlayer = authenticatingPlayersCache.getCacheData(player.getUniqueId());
 
             if (!dialogManager.canShowDialog(player) || authPlayer == null) {
                 return;
@@ -104,6 +98,9 @@ public class BaseAuthManager implements AuthManager {
             return CompletableFuture.failedFuture(new IllegalStateException("ServerPlayer is null"));
         }
 
+        authenticatingPlayersCache.removeById(player.getUniqueId());
+        authenticatedPlayers.remove(player.getUniqueId());
+
         final Config config = plugin.getConfig();
         final InetAddress address = player.getInetAddress();
         final AccountLimiterSettings accountLimiter = config.getAccountLimiterSettings();
@@ -111,42 +108,42 @@ public class BaseAuthManager implements AuthManager {
         final AntiBruteForceManager antiBruteForceManager = protectionManager.getAntiBruteForceManager();
         final ConfigMessages messages = config.getMessages();
 
-        if (address == null || isAuthenticating(player)) {
+        if (address == null || isAuthenticated(player)) {
             player.disconnect(messages.getInternalError());
-            return CompletableFuture.failedFuture(new IllegalStateException("Player is authenticating or have null address"));
+            return CompletableFuture.completedFuture(null);
         }
 
         if (!config.getNicknameRegex().matcher(player.getName()).matches()) {
             player.disconnect(messages.getInvalidCharacterInName());
-            return CompletableFuture.failedFuture(new SecurityException("The name does not match the parameters."));
+            return CompletableFuture.completedFuture(null);
         }
 
         if (antiBruteForceManager.isAccountLocked(player) || antiBruteForceManager.isIpLocked(player)) {
             player.disconnect(messages.getTemporaryBannedMessage());
-            return CompletableFuture.failedFuture(new IllegalStateException("Account temporarily blocked"));
+            return CompletableFuture.completedFuture(null);
         }
 
         if (protectionManager.isBlockedAction(player, AuthActionTypes.LOGIN)) {
             player.disconnect(messages.getLoginBlockedDisconnect());
-            return CompletableFuture.failedFuture(new IllegalStateException("Server access is unavailable."));
+            return CompletableFuture.completedFuture(null);
         }
 
-        return getProtectedPlayer(player.getUUID()).thenCompose(protectedPlayer -> {
+        return accountService.getProtectedPlayer(player.getUniqueId()).thenCompose(protectedPlayer -> {
             if (protectedPlayer == null) {
                 logger.debug("Create ProtectedPlayer. Username: " + player.getName());
-                return createProtectedPlayer(player.getLowercaseName(), player.getName(), null, 0, System.currentTimeMillis(), address.getHostAddress(), address.getHostAddress(), player.getUUID());
+                return accountService.createProtectedPlayer(player);
             }
             return CompletableFuture.completedFuture(protectedPlayer);
         }).thenCompose(protectedPlayer -> {
             try {
                 if (protectedPlayer == null) {
                     player.disconnect(messages.getInternalError());
-                    return CompletableFuture.failedFuture(new IllegalStateException("Unable to find ProtectedPlayer for player " + player));
+                    return CompletableFuture.completedFuture(null);
                 }
 
                 if (protectedPlayer.isBanned()) {
                     player.disconnect(messages.getAccountBanned());
-                    return CompletableFuture.failedFuture(new SecurityException("Player is banned"));
+                    return CompletableFuture.completedFuture(null);
                 }
 
                 if (config.isNameCaseControl() && !protectedPlayer.getRealName().equals(player.getName())) {
@@ -162,21 +159,26 @@ public class BaseAuthManager implements AuthManager {
                         return CompletableFuture.failedFuture(new IllegalStateException("Registration is unavailable."));
                     }
 
-                    AltAccounts altAccounts = FutureUtil.await(getAltAccounts(address.getHostAddress()));
-                    if (accountLimiter.isEnabled() && altAccounts != null && altAccounts.getNames().size() >= accountLimiter.getLimit()) {
-                        player.disconnect(messages.getAlternativeAccountsLimitReached());
-                        return CompletableFuture.failedFuture(new SecurityException("the limit of alternative accounts has been reached."));
-                    }
+                    return accountService.getAlternativeAccounts(protectedPlayer).thenCompose(
+                            altAccounts -> {
+                                if (accountLimiter.isEnabled()
+                                        && altAccounts != null
+                                        && altAccounts.size() >= accountLimiter.getLimit()
+                                ) {
+                                    player.disconnect(messages.getAlternativeAccountsLimitReached());
+                                    return CompletableFuture.completedFuture(null);
+                                }
 
-                    logger.debug("The player(" + player.getName() + ") has started registration");
+                                logger.debug("The player(" + player.getName() + ") has started registration");
 
-                    authenticatingPlayersCache.addOrUpdateCache(new AuthenticatingPlayer(
-                            protectedPlayer,
-                            config.getPasswordAttempts()
-                    ));
-                    new RegisterRunnable(plugin, player);
-                    addAltAccount(protectedPlayer, address.getHostAddress());
-                    return CompletableFuture.completedFuture(config.findServer(config.getAuthServers()));
+                                authenticatingPlayersCache.addOrUpdateCache(new AuthenticatingPlayer(
+                                        protectedPlayer,
+                                        config.getPasswordAttempts(),
+                                        AuthenticatingStep.REGISTER
+                                ));
+                                new RegisterRunnable(plugin, player);
+                                return CompletableFuture.completedFuture(config.findServer(config.getAuthServers()));
+                            });
                 }
 
                 PremiumPlayer premiumPlayer = getOnlinePremiumPlayer(player.getLowercaseName());
@@ -184,27 +186,36 @@ public class BaseAuthManager implements AuthManager {
                     if (premiumPlayer.isTemplate()) {
                         UUID onlineUuid = premiumPlayer.getUniqueId();
                         if (onlineUuid != null) {
-                            protectedPlayer.setOnlineUuid(onlineUuid);
+                            protectedPlayer.setOnlineId(onlineUuid);
                         }
-                        premiumPlayers.addOrUpdateCache(new PremiumPlayer(premiumPlayer.getLowercaseName(), onlineUuid, false, 0));
+                        premiumPlayers.addOrUpdateCache(new PremiumPlayer(
+                                premiumPlayer.getLowercaseName(),
+                                onlineUuid,
+                                false,
+                                0
+                        ));
                     }
                     logger.debug("Automatic login for player(%s) with premium status".formatted(player.getName()));
                     player.sendMessage(messages.getPremiumAccountAutoLogin());
 
                     plugin.getEventManager().fire(new AuthPremiumLoginEvent(protectedPlayer, player));
 
-                    performLogin(protectedPlayer
-                            .setLowercaseName(player.getLowercaseName())
-                            .setRealName(player.getName()));
+                    accountService.performLogin(
+                            player,
+                            protectedPlayer
+                                    .setLowercaseName(player.getLowercaseName())
+                                    .setRealName(player.getName()));
                     return CompletableFuture.completedFuture(config.findServer(config.getLobbyServers()));
                 }
 
                 logger.debug("Checking the player(" + player.getName() + ") for an active session(" + config.getSessionTime() + ") and a match in the IP-address(" + address.getHostAddress() + ")");
 
-                if (protectedPlayer.isSessionActive(config.getSessionTime()) && protectedPlayer.isValidIp(address.getHostAddress())) {
+                if (protectedPlayer.isSessionActive(config.getSessionTime())
+                        && protectedPlayer.isValidIp(address.getHostAddress())) {
                     logger.debug("the player(" + player.getName() + ") has an active session and a valid IP-address(" + address.getHostAddress() + ")");
 
                     player.sendMessage(messages.getSessionActive());
+                    authenticatedPlayers.add(player.getUniqueId());
                     plugin.getEventManager().fire(new AuthSessionActiveEvent(protectedPlayer, player));
                     return CompletableFuture.completedFuture(config.findServer(config.getLobbyServers()));
                 }
@@ -213,13 +224,14 @@ public class BaseAuthManager implements AuthManager {
 
                 authenticatingPlayersCache.addOrUpdateCache(new AuthenticatingPlayer(
                         protectedPlayer,
-                        config.getPasswordAttempts()
+                        config.getPasswordAttempts(),
+                        AuthenticatingStep.LOGIN
                 ));
                 new LoginRunnable(plugin, player);
                 return CompletableFuture.completedFuture(config.findServer(config.getAuthServers()));
             } catch (Exception e) {
                 player.disconnect(messages.getInternalError());
-                return CompletableFuture.failedFuture(e);
+                return CompletableFuture.failedFuture(new CompletionException(e));
             }
         }).exceptionally(e -> {
             logger.error("BaseAuthManager#onConnect have " + e.getClass().getSimpleName());
@@ -234,7 +246,7 @@ public class BaseAuthManager implements AuthManager {
             PremiumChangerProvider<T> premiumChangerProvider,
             T obj
     ) {
-        return getProtectedPlayer(playerName).thenCompose(protectedPlayer -> {
+        return accountService.getProtectedPlayer(playerName).thenCompose(protectedPlayer -> {
             if (playerName == null || protectedPlayer == null) {
                 return CompletableFuture.completedFuture(null);
             }
@@ -247,7 +259,7 @@ public class BaseAuthManager implements AuthManager {
                 return CompletableFuture.completedFuture(null);
             }
 
-            UUID storedOnlineUuid = protectedPlayer.getOnlineUuid();
+            UUID storedOnlineUuid = protectedPlayer.getOnlineId();
             PremiumPlayer premiumPlayer =
                     getOnlinePremiumPlayer(playerName.toLowerCase());
 
@@ -271,18 +283,19 @@ public class BaseAuthManager implements AuthManager {
 
 
     @Override
-    public void onDisconnect(ServerPlayer player) {
-        getAuthPlayers().removeById(player.getLowercaseName());
+    public void onDisconnect(@NotNull ServerPlayer player) {
+        authenticatingPlayersCache.removeById(player.getUniqueId());
+        authenticatedPlayers.remove(player.getUniqueId());
         PremiumPlayer premiumPlayer = premiumPlayers.getCacheData(player.getLowercaseName());
 
-        plugin.getSongManager().stop(player.getUUID());
+        plugin.getSongManager().stop(player.getUniqueId());
         plugin.getProtectionManager().clearPlayerCache(player);
 
         if (premiumPlayer == null || !premiumPlayer.isValidTemplateTime()) {
             premiumPlayers.removeCache(premiumPlayer);
         }
 
-        ConfirmationPlayer confirmationPlayer = plugin.getSocialManager().getConfirmationByName(player.getLowercaseName());
+        ConfirmationPlayer confirmationPlayer = plugin.getSocialManager().getConfirmationByUniqueId(player.getUniqueId());
         plugin.getSocialManager().getConfirmationPlayers().remove(confirmationPlayer);
     }
 
@@ -307,164 +320,34 @@ public class BaseAuthManager implements AuthManager {
     }
 
     @Override
-    public boolean isAuthenticating(@NotNull String playerName) {
-        final SocialManager socialManager = plugin.getSocialManager();
-        return (getAuthPlayers().contains(playerName.toLowerCase())
-                || socialManager.getConfirmationByName(playerName.toLowerCase()) != null);
+    public boolean isAuthenticating(@NotNull UUID uuid) {
+        return !isAuthenticated(uuid);
     }
 
     @Override
-    public CompletableFuture<ProtectedPlayer> createProtectedPlayer(String lowercaseName, String realName, String password, long session, long lastJoin, String registerIp, String lastIp, UUID uuid) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                ProtectedPlayer execute = new ProtectedPlayer(
-                        lowercaseName,
-                        realName,
-                        uuid,
-                        null,
-                        password,
-                        null, // FIXME
-                        session,
-                        lastJoin,
-                        false,
-                        true,
-                        true,
-                        registerIp,
-                        lastIp,
-                        0,
-                        0,
-                        null
-                );
-                dao.create(execute);
-                return execute;
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        }, executorService);
+    public boolean isAuthenticated(UUID uuid) {
+        return authenticatedPlayers.contains(uuid);
     }
 
     @Override
-    public CompletableFuture<ProtectedPlayer> getProtectedPlayer(UUID uuid) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                ProtectedPlayer cachedData = playerCache.getCacheData(uuid);
-                if (cachedData != null) return cachedData;
-
-                ProtectedPlayer queryData = dao.queryForId(uuid);
-                playerCache.addOrUpdateCache(queryData);
-                return queryData;
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        }, executorService);
+    public @Nullable AuthenticatingStep getCurrentAuthStep(@NotNull UUID id) {
+        AuthenticatingPlayer authenticatingPlayer = getAuthenticatingPlayer(id);
+        return authenticatingPlayer != null
+                ? authenticatingPlayer.getStep()
+                : null;
     }
 
     @Override
-    public CompletableFuture<ProtectedPlayer> getProtectedPlayerByOnlineId(UUID onlineUuid) {
-        if (onlineUuid == null) return null;
-        return CompletableFuture.supplyAsync(() -> {
-
-            try {
-                ProtectedPlayer cachedData = playerCache.stream()
-                        .filter(protectedPlayer -> onlineUuid.equals(protectedPlayer.getOnlineUuid()))
-                        .findFirst()
-                        .orElse(null);
-                if (cachedData != null) return cachedData;
-
-                ProtectedPlayer queryData = dao.queryBuilder()
-                        .where()
-                        .eq(ProtectedPlayer.ONLINE_UUID_COLUMN, new SelectArg(onlineUuid))
-                        .queryForFirst();
-                playerCache.addOrUpdateCache(queryData);
-                return queryData;
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        }, executorService);
-    }
-
-
-    @Override
-    public CompletableFuture<ProtectedPlayer> getProtectedPlayer(String playerName) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                ProtectedPlayer cachedData = playerCache.stream()
-                        .filter(protectedPlayer -> protectedPlayer.getLowercaseName()
-                                .equalsIgnoreCase(playerName))
-                        .findFirst()
-                        .orElse(null);
-                if (cachedData != null) return cachedData;
-
-                ProtectedPlayer queryData = dao.queryBuilder()
-                        .where()
-                        .eq(ProtectedPlayer.LOWERCASE_NAME_COLUMN, new SelectArg(playerName))
-                        .queryForFirst();
-                playerCache.addOrUpdateCache(queryData);
-                return queryData;
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            return null;
-        }, executorService);
-    }
-
-    @Override
-    public CompletableFuture<ProtectedPlayer> performLogin(ProtectedPlayer protectedPlayer) {
-        return CompletableFuture.supplyAsync(() -> {
-
-            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
-            if (player == null) {
-                return null;
-            }
-
-            try {
-                logger.debug("Player(" + player.getName() + ") successfully logged in");
-                getAuthPlayers().removeById(protectedPlayer.getLowercaseName());
-                String ip = player.getInetAddress().getHostAddress();
-                long currentTime = System.currentTimeMillis();
-                dao.createOrUpdate(protectedPlayer
-                        .setLastIp(ip)
-                        .setSession(currentTime)
-                        .setLastJoin(currentTime)
-                );
-                playerCache.addOrUpdateCache(protectedPlayer);
-            } catch (Exception e) {
-                player.disconnect(plugin.getConfig().getMessages().getInternalError());
-                throw new CompletionException(e);
-            }
-            return protectedPlayer;
-        }, executorService);
-    }
-
-    @Override
-    public CompletableFuture<AltAccounts> getAltAccounts(String hostAddress) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                AltAccounts cached = altAccountsCache.getCacheData(hostAddress);
-                if (cached != null) return cached;
-
-                List<ProtectedPlayer> players = dao.queryForEq(
-                        ProtectedPlayer.REGISTER_IP_COLUMN,
-                        new SelectArg(hostAddress)
-                );
-                AltAccounts altAccounts = new AltAccounts(hostAddress, players.stream()
-                        .map(ProtectedPlayer::getRealName)
-                        .collect(Collectors.toList()));
-                altAccountsCache.addOrUpdateCache(altAccounts);
-                return altAccounts;
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        }, executorService);
-    }
-
-    @Override
-    public void addAltAccount(ProtectedPlayer player, String ip) {
-        AltAccounts altAccounts = altAccountsCache.getCacheData(ip);
-        String playerName = player.getRealName();
-        if (altAccounts != null && !altAccounts.getNames().contains(playerName)) {
-            altAccounts.getNames().add(playerName);
+    public void setAuthStep(@NotNull UUID id, AuthenticatingStep authenticatingStep) {
+        AuthenticatingPlayer authenticatingPlayer = getAuthenticatingPlayer(id);
+        if (authenticatingPlayer != null) {
+            authenticatingPlayer.setStep(authenticatingStep);
         }
+    }
+
+    @Override
+    public @Nullable AuthenticatingPlayer getAuthenticatingPlayer(@NotNull UUID uuid) {
+        return authenticatingPlayersCache.getCacheData(uuid);
     }
 
     @Override
@@ -485,75 +368,19 @@ public class BaseAuthManager implements AuthManager {
             ));
         }
 
-
         return currentHash.matches(hashedPassword, password)
                 .thenCompose(result -> {
-                    if (!result || !mainHash.isMigrateAvailable(currentHash)) {
-                        return CompletableFuture.completedFuture(result);
+                    if (result && mainHash.isMigrateAvailable(currentHash)) {
+                        return mainHash.migrate(password)
+                                .thenCompose(newPassword -> {
+                                    player.setHashedPassword(newPassword);
+                                    return accountService.changePassword(player, newPassword)
+                                            .thenApply(ignored -> true);
+                                });
                     }
 
-                    return mainHash.migrate(password)
-                            .thenCompose(newPassword -> {
-                                player.setHashedPassword(newPassword);
-                                return changePassword(player, newPassword)
-                                        .thenApply(ignored -> true);
-                            });
+                    return CompletableFuture.completedFuture(result);
                 });
-    }
-
-    @Override
-    public CompletableFuture<ProtectedPlayer> changePassword(ProtectedPlayer protectedPlayer, HashedPassword hashedPassword) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                dao.createOrUpdate(protectedPlayer
-                        .setSession(0)
-                        .setPassword(hashedPassword));
-                playerCache.addOrUpdateCache(protectedPlayer);
-                logger.debug("Player(" + protectedPlayer.getRealName() + ") successfully changed password");
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            return protectedPlayer;
-        }, executorService);
-    }
-
-    @Override
-    public CompletableFuture<ProtectedPlayer> changePassword(ProtectedPlayer protectedPlayer, String newPassword) {
-        Hash hash = plugin.getConfig().getPasswordHash();
-        return hash.hash(newPassword)
-                .thenCompose(hashed -> changePassword(
-                        protectedPlayer,
-                        new HashedPassword(hash.id(), hashed)
-                ));
-    }
-
-    @Override
-    public CompletableFuture<ProtectedPlayer> register(ProtectedPlayer protectedPlayer, String password) {
-        final Config config = plugin.getConfig();
-
-        ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
-        if (player == null) {
-            return null;
-        }
-        Hash passwordHash = config.getPasswordHash();
-        return passwordHash.hash(password)
-                .thenComposeAsync(hashedPassword -> {
-                    try {
-                        logger.debug("Player(" + protectedPlayer.getRealName() + ") successfully registered");
-                        dao.createOrUpdate(protectedPlayer
-                                .setPassword(new HashedPassword(passwordHash.id(), hashedPassword)));
-                        playerCache.addOrUpdateCache(protectedPlayer);
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                        player.disconnect(config.getMessages().getInternalError());
-                    }
-                    return null;
-                }, executorService);
-    }
-
-    @Override
-    public Cache<AuthenticatingPlayer, String> getAuthPlayers() {
-        return authenticatingPlayersCache;
     }
 
     public PremiumPlayer getOnlinePremiumPlayer(String lowercaseName) {

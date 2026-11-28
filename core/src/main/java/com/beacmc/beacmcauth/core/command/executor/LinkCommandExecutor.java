@@ -4,6 +4,7 @@ import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.command.CommandSender;
 import com.beacmc.beacmcauth.api.command.executor.CommandExecutor;
 import com.beacmc.beacmcauth.api.config.Config;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import com.beacmc.beacmcauth.api.social.Social;
 import com.beacmc.beacmcauth.api.social.SocialManager;
@@ -36,44 +37,52 @@ public class LinkCommandExecutor implements CommandExecutor {
         }
 
         final Config config = plugin.getConfig();
+        final ConfigMessages messages = config.getMessages();
 
         if (cooldown.isCooldown(player.getLowercaseName())) {
-            player.sendMessage(config.getMessages().getCooldown());
+            player.sendMessage(messages.getCooldown());
             return;
         }
         cooldown.createCooldown(player.getLowercaseName(), 10_000);
 
-        final List<LinkPlayer<?>> linkPlayers = linkManager.getPlayersByName(player.getName());
+        final List<LinkPlayer> linkPlayers = linkManager.getPlayersByName(player.getName());
 
         if (linkPlayers.isEmpty()) {
-            player.sendMessage(config.getMessages().getLinkCodeAbsent());
+            player.sendMessage(messages.getLinkCodeAbsent());
             return;
         }
 
         if (args.length < 1) {
-            player.sendMessage(config.getMessages().getLinkCommandUsage());
+            player.sendMessage(messages.getLinkCommandUsage());
             return;
         }
 
-        LinkPlayer<?> linkPlayer = linkPlayers.stream()
+        LinkPlayer linkPlayer = linkPlayers.stream()
                 .filter(execute -> execute.getCode().equals(args[0]))
                 .findFirst()
                 .orElse(null);
 
         if (linkPlayer == null || linkPlayer.getCode() == null) {
-            player.sendMessage(config.getMessages().getIncorrectCode());
+            player.sendMessage(messages.getIncorrectCode());
             return;
         }
-        Social<?, ?> social = socialManager.getSocialByType(linkPlayer.getSocialType());
+        Social<?> social = socialManager.getSocialByType(linkPlayer.getSocialType());
 
         if (social != null) {
             if (social.isPlayerLinked(linkPlayer.getPlayer())) {
-                player.sendMessage(config.getMessages().getAlreadyLinked());
+                player.sendMessage(messages.getAlreadyLinked());
                 return;
             }
-            social.linkPlayer(linkPlayer.getPlayer(), linkPlayer.getId());
-            linkManager.getLinkPlayers().remove(linkPlayer);
-            player.sendMessage(config.getMessages().getLinkSuccess());
+            social.linkPlayer(linkPlayer.getPlayer(), linkPlayer.getId())
+                    .thenAccept(ignored -> {
+                        linkManager.getLinkPlayers().remove(linkPlayer);
+                        player.sendMessage(messages.getLinkSuccess());
+                    }).exceptionally(error -> {
+                        linkManager.getLinkPlayers().remove(linkPlayer);
+                        error.printStackTrace();
+                        player.sendMessage(messages.getInternalErrorMessage());
+                        return null;
+                    });
         }
     }
 }

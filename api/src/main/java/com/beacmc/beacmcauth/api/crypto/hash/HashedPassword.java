@@ -1,13 +1,11 @@
 package com.beacmc.beacmcauth.api.crypto.hash;
 
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 @Getter
 @Setter
+@ToString
 @EqualsAndHashCode
 @AllArgsConstructor
 @Accessors(chain = true)

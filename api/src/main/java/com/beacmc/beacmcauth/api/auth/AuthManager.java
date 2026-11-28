@@ -3,15 +3,14 @@ package com.beacmc.beacmcauth.api.auth;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumChangerProvider;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumPlayer;
 import com.beacmc.beacmcauth.api.cache.Cache;
-import com.beacmc.beacmcauth.api.crypto.hash.HashedPassword;
-import com.beacmc.beacmcauth.api.model.AltAccounts;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.server.Server;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
 
 /**
  * Interaction manager of all authorization functions
@@ -27,7 +26,9 @@ public interface AuthManager {
 
     void onServerConnect(ServerPlayer player);
 
-    <T> CompletableFuture<Void> onPremiumLogin(String playerName, PremiumChangerProvider<T> premiumChangerProvider, T obj);
+    <T> CompletableFuture<Void> onPremiumLogin(String playerName,
+                                               PremiumChangerProvider<T> premiumChangerProvider,
+                                               T obj);
 
     void onDisconnect(ServerPlayer player);
 
@@ -38,40 +39,42 @@ public interface AuthManager {
     void connectLobbyServer(ServerPlayer player);
 
     default boolean isAuthenticating(ServerPlayer player) {
-        return isAuthenticating(player.getLowercaseName());
+        return isAuthenticating(player.getUniqueId());
     }
 
-    boolean isAuthenticating(String playerName);
+    default boolean isAuthenticating(ProtectedPlayer player) {
+        return isAuthenticating(player.getUniqueId());
+    }
 
-    CompletableFuture<ProtectedPlayer> createProtectedPlayer(String lowercaseName, String realName, String password, long session, long lastJoin, String registerIp, String lastIp, UUID uuid);
+    boolean isAuthenticated(UUID uuid);
 
-    CompletableFuture<ProtectedPlayer> getProtectedPlayer(UUID uuid);
+    default boolean isAuthenticated(ServerPlayer player) {
+        return isAuthenticated(player.getUniqueId());
+    }
 
-    CompletableFuture<ProtectedPlayer> getProtectedPlayer(String playerName);
+    default boolean isAuthenticated(ProtectedPlayer player) {
+        return isAuthenticated(player.getUniqueId());
+    }
 
-    CompletableFuture<ProtectedPlayer> getProtectedPlayerByOnlineId(UUID onlineId);
+    @Nullable AuthenticatingStep getCurrentAuthStep(@NotNull UUID id);
+
+    void setAuthStep(@NotNull UUID id, AuthenticatingStep authenticatingStep);
+
+    boolean isAuthenticating(UUID playerName);
+
+    @Nullable AuthenticatingPlayer getAuthenticatingPlayer(@NotNull UUID uuid);
+
+    default @Nullable AuthenticatingPlayer getAuthenticatingPlayer(@NotNull ProtectedPlayer player) {
+        return getAuthenticatingPlayer(player.getUniqueId());
+    }
+
+    default @Nullable AuthenticatingPlayer getAuthenticatingPlayer(@NotNull ServerPlayer player) {
+        return getAuthenticatingPlayer(player.getUniqueId());
+    }
 
     PremiumPlayer getOnlinePremiumPlayer(String name);
 
-    CompletableFuture<ProtectedPlayer> performLogin(ProtectedPlayer protectedPlayer);
-
-    CompletableFuture<ProtectedPlayer> register(ProtectedPlayer protectedPlayer, String password);
-
-    CompletableFuture<ProtectedPlayer> changePassword(ProtectedPlayer protectedPlayer, HashedPassword newPassword);
-
-    CompletableFuture<ProtectedPlayer> changePassword(ProtectedPlayer protectedPlayer, String newPassword);
-
-    CompletableFuture<AltAccounts> getAltAccounts(String hostAddress);
-
     CompletableFuture<Boolean> checkPassword(ProtectedPlayer player, String hashedPassword);
 
-    void addAltAccount(ProtectedPlayer player, String ip);
-
-    Cache<AuthenticatingPlayer, String> getAuthPlayers();
-
-    Cache<ProtectedPlayer, UUID> getPlayerCache();
-
     Cache<PremiumPlayer, String> getPremiumPlayerCache();
-
-    ExecutorService getExecutorService();
 }

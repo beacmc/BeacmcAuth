@@ -30,7 +30,7 @@ public interface ServerPlayer extends CommandSender {
         return getName().toLowerCase();
     }
 
-    UUID getUUID();
+    UUID getUniqueId();
 
     void connect(Server server);
 

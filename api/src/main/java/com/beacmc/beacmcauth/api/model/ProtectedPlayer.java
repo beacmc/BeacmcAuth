@@ -45,16 +45,18 @@ public class ProtectedPlayer implements CachedData<UUID> {
     private @NotNull String realName;
 
     @DatabaseField(columnName = UUID_COLUMN, id = true, canBeNull = false)
-    private @NotNull UUID uuid;
+    private @NotNull UUID uniqueId;
 
     @DatabaseField(columnName = ONLINE_UUID_COLUMN)
-    private @Nullable UUID onlineUuid;
+    private @Nullable UUID onlineId;
 
+    @ToString.Exclude
     @Setter(AccessLevel.NONE)
     @Getter(AccessLevel.NONE)
     @DatabaseField(columnName = PASSWORD_COLUMN)
     private @Nullable String password;
 
+    @ToString.Exclude
     @Setter(AccessLevel.NONE)
     @Getter(AccessLevel.NONE)
     @DatabaseField(columnName = HASH_TYPE_COLUMN)
@@ -87,6 +89,7 @@ public class ProtectedPlayer implements CachedData<UUID> {
     @DatabaseField(columnName = TELEGRAM_COLUMN, defaultValue = "0")
     private long telegram;
 
+    @ToString.Exclude
     private transient HashedPassword hashedPassword;
 
     public boolean isSessionActive(long sessionTime) {
@@ -96,12 +99,16 @@ public class ProtectedPlayer implements CachedData<UUID> {
         return getSession() + sessionTimeMillis > currentTimeMillis;
     }
 
-    public @NotNull UUID getAdaptiveUuid() {
-        return onlineUuid != null ? onlineUuid : uuid;
+    public @NotNull UUID getAdaptiveId() {
+        return onlineId != null ? onlineId : uniqueId;
     }
 
     public boolean isValidIp(String ip) {
         return lastIp != null && lastIp.equals(ip);
+    }
+
+    public boolean hasIp(String ip) {
+        return ip != null && (ip.equals(lastIp) || ip.equals(registerIp));
     }
 
     public ProtectedPlayer setPassword(@Nullable HashedPassword hashedPassword) {
@@ -128,8 +135,12 @@ public class ProtectedPlayer implements CachedData<UUID> {
         return password != null;
     }
 
+    public ProtectedPlayer resetSession() {
+        return setSession(0);
+    }
+
     @Override
     public UUID getId() {
-        return getUuid();
+        return getUniqueId();
     }
 }

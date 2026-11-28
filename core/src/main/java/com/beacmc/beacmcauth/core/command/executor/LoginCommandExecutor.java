@@ -6,13 +6,14 @@ import com.beacmc.beacmcauth.api.auth.AuthenticatingPlayer;
 import com.beacmc.beacmcauth.api.auth.protection.model.AttemptResult;
 import com.beacmc.beacmcauth.api.command.CommandSender;
 import com.beacmc.beacmcauth.api.command.executor.CommandExecutor;
-import com.beacmc.beacmcauth.api.config.AntiBruteForceSettings;
 import com.beacmc.beacmcauth.api.config.Config;
-import com.beacmc.beacmcauth.api.config.ConfigMessages;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.event.type.AuthLoginEvent;
 import com.beacmc.beacmcauth.api.logger.ServerLogger;
-import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
+import com.beacmc.beacmcauth.api.social.SocialManager;
 import com.beacmc.beacmcauth.core.cache.cooldown.GameCooldown;
 
 import java.util.concurrent.CompletableFuture;
@@ -20,15 +21,19 @@ import java.util.concurrent.CompletableFuture;
 public class LoginCommandExecutor implements CommandExecutor {
 
     private final BeacmcAuth plugin;
-    private final AuthManager authManager;
     private final GameCooldown cooldown;
     private final ServerLogger logger;
+    private final AccountService accountService;
+    private final AuthManager authManager;
+    private final SocialManager socialManager;
 
     public LoginCommandExecutor(BeacmcAuth plugin) {
         this.plugin = plugin;
         this.logger = plugin.getServerLogger();
-        this.authManager = plugin.getAuthManager();
         this.cooldown = GameCooldown.getInstance();
+        this.accountService = plugin.getDatabase().getAccountService();
+        this.authManager = plugin.getAuthManager();
+        this.socialManager = plugin.getSocialManager();
     }
 
     @Override
@@ -41,7 +46,7 @@ public class LoginCommandExecutor implements CommandExecutor {
         final Config config = plugin.getConfig();
         final ConfigMessages messages = config.getMessages();
 
-        if (!authManager.getAuthPlayers().contains(player.getName().toLowerCase())) {
+        if (!authManager.isAuthenticating(player)) {
             player.sendMessage(messages.getAlreadyAuthed());
             return;
         }
@@ -52,29 +57,25 @@ public class LoginCommandExecutor implements CommandExecutor {
         }
         cooldown.createCooldown(player.getLowercaseName(), 1_000);
 
-        final CompletableFuture<ProtectedPlayer> future = authManager.getProtectedPlayer(player.getLowercaseName());
-
-        future.thenAccept(protectedPlayer -> {
+        accountService.getProtectedPlayer(player).thenCompose(protectedPlayer -> {
             if (!protectedPlayer.isRegister()) {
                 player.sendMessage(messages.getNotRegistered());
-                return;
+                return CompletableFuture.completedFuture(null);
             }
 
             if (args.length < 1) {
                 player.sendMessage(messages.getEnterPassword());
-                return;
+                return CompletableFuture.completedFuture(null);
             }
 
             String password = args[0];
 
-            authManager.checkPassword(protectedPlayer, password).thenAccept(result -> {
+            return authManager.checkPassword(protectedPlayer, password).thenCompose(result -> {
                 if (!result) {
-                    AuthenticatingPlayer authPlayer = authManager.getAuthPlayers()
-                            .getCacheData(protectedPlayer.getLowercaseName());
-
+                    AuthenticatingPlayer authPlayer = authManager.getAuthenticatingPlayer(protectedPlayer);
                     if (authPlayer == null) {
                         player.disconnect(messages.getInternalError());
-                        return;
+                        return CompletableFuture.completedFuture(null);
                     }
 
                     AntiBruteForceSettings.Distributed distributedSettings = plugin.getProtectionConfig()
@@ -96,31 +97,28 @@ public class LoginCommandExecutor implements CommandExecutor {
                                 String.valueOf(authPlayer.getAttempts()))
                         );
                     }
-                    return;
+                    return CompletableFuture.completedFuture(null);
                 }
 
                 player.sendMessage(messages.getLoginSuccess());
                 player.sendTitle("&7", "&7", 0, 25, 0);
-                authManager.getAuthPlayers().removeById(protectedPlayer.getLowercaseName());
 
-                if (!plugin.getSocialManager().startPlayerConfirmations(protectedPlayer)) {
-                    authManager.performLogin(protectedPlayer)
-                            .exceptionally(e -> {
-                                logger.error("LoginCommandExecutor have " + e.getClass().getSimpleName());
-                                logger.error("Message: " + e.getMessage());
-                                return null;
-                            });
-
-                    plugin.getEventManager().fire(new AuthLoginEvent(protectedPlayer, player));
-                    plugin.getSongManager().stop(player.getUUID());
-                    player.sendMessage(messages.getNotLinked());
-                    authManager.connectLobbyServer(player);
-                }
+                return socialManager.startPlayerConfirmations(protectedPlayer)
+                        .thenAccept(confirmation -> {
+                            if (!confirmation) {
+                                accountService.performLogin(player, protectedPlayer)
+                                        .thenAccept(ignored -> {
+                                            plugin.getEventManager().fire(new AuthLoginEvent(protectedPlayer, player));
+                                            plugin.getSongManager().stop(player.getUniqueId());
+                                            player.sendMessage(messages.getNotLinked());
+                                            authManager.connectLobbyServer(player);
+                                        });
+                            }
+                        });
             });
-
         }).exceptionally(e -> {
-            logger.error("LoginCommandExecutor have " + e.getCause().getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
+            player.disconnect(messages.getInternalError());
+            e.printStackTrace();
             return null;
         });
     }

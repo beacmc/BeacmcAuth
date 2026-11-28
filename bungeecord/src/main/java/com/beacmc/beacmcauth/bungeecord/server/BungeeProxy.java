@@ -82,8 +82,8 @@ public class BungeeProxy implements Proxy {
     }
 
     @Override
-    public TaskScheduler runTaskDelay(Runnable runnable, long delay, TimeUnit timeUnit) {
-        return new BungeeScheduler(proxyServer.getScheduler()).runTaskDelay(runnable,  delay, timeUnit);
+    public TaskScheduler runTask(Runnable runnable, long period, TimeUnit timeUnit) {
+        return new BungeeScheduler(proxyServer.getScheduler()).runTask(runnable,  period, timeUnit);
     }
 
     @Override

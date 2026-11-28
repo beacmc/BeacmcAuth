@@ -2,6 +2,7 @@ package com.beacmc.beacmcauth.core.util.runnable;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.auth.AuthManager;
+import com.beacmc.beacmcauth.api.auth.AuthenticatingStep;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.api.logger.ServerLogger;
 import com.beacmc.beacmcauth.api.scheduler.TaskScheduler;
@@ -47,20 +48,17 @@ public class RegisterRunnable implements Runnable {
         out = 0;
 
         logger = plugin.getServerLogger();
-        task = plugin.getProxy().runTaskDelay(this, 1, TimeUnit.SECONDS);
-        logger.debug("RegisterRunnable has started for player(" + player + ")");
+        task = player != null
+                ? plugin.getProxy().runTask(this, 1, TimeUnit.SECONDS)
+                : null;
     }
 
     @Override
     public void run() {
-        if (player == null) {
-            task.cancel();
-            return;
-        }
-
         final Config config = plugin.getConfig();
 
-        if (!authManager.getAuthPlayers().contains(player.getName().toLowerCase())) {
+        if (authManager.isAuthenticated(player)
+                || authManager.getCurrentAuthStep(player.getUniqueId()) != AuthenticatingStep.REGISTER) {
             task.cancel();
             return;
         }
@@ -77,7 +75,6 @@ public class RegisterRunnable implements Runnable {
 
         if (timer >= maxTimeAuth) {
             player.disconnect(config.getMessages().getTimeIsUp());
-            authManager.getAuthPlayers().removeById(player.getName().toLowerCase());
             task.cancel();
             return;
         }

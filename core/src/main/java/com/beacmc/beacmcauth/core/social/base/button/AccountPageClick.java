@@ -2,71 +2,78 @@ package com.beacmc.beacmcauth.core.social.base.button;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.config.social.SocialConfig;
-import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
+import com.beacmc.beacmcauth.api.config.social.SocialMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.social.Social;
 import com.beacmc.beacmcauth.api.social.SocialPlayer;
 import com.beacmc.beacmcauth.api.social.keyboard.Keyboard;
 import com.beacmc.beacmcauth.api.social.keyboard.button.Button;
 import com.beacmc.beacmcauth.api.social.keyboard.button.listener.ButtonClickListener;
-import lombok.AllArgsConstructor;
 
-import java.util.List;
-
-@AllArgsConstructor
 public class AccountPageClick implements ButtonClickListener {
 
     private final BeacmcAuth plugin;
+    private final AccountService accountService;
+
+    public AccountPageClick(BeacmcAuth plugin) {
+        this.plugin = plugin;
+        this.accountService = plugin.getDatabase().getAccountService();
+    }
 
     @Override
-    public void execute(SocialPlayer<?, ?> socialPlayer, Social<?, ?> social, Button button) {
+    public void execute(SocialPlayer<?> socialPlayer, Social<?> social, Button button) {
         final SocialConfig socialConfig = social.getSocialConfig();
+        final SocialMessages messages = socialConfig.getMessages();
+
+        final long id = socialPlayer.getID();
 
         if (button.getCallbackData().startsWith("previous") || button.getCallbackData().startsWith("next")) {
             String[] args = button.getCallbackData().split(":");
             if (args.length < 2) return;
 
-            if (social.isCooldown(socialPlayer.getID())) {
-                socialPlayer.sendPrivateMessage(socialConfig.getMessages().getCooldown());
+            if (social.isCooldown(id)) {
+                socialPlayer.sendPrivateMessage(messages.getCooldown());
                 return;
             }
-            social.createCooldown(socialPlayer.getID(), 500);
+            social.createCooldown(id, 500);
 
-            final List<ProtectedPlayer> accountLinked = social.getLinkedPlayersById(socialPlayer.getID());
-            final int currentPage = Integer.parseInt(args[1]);
-            final int page = button.getCallbackData().startsWith("previous") ? currentPage - 1 : currentPage + 1;
+            social.getLinkedPlayersById(id).thenAccept(links -> {
+                final int currentPage = Integer.parseInt(args[1]);
+                final int page = button.getCallbackData().startsWith("previous") ? currentPage - 1 : currentPage + 1;
 
-            Keyboard keyboard = socialConfig.getKeyboards().createAccountsListKeyboard(accountLinked, page);
-            if (keyboard != null) {
-                socialPlayer.sendPrivateMessage(socialConfig.getMessages().getChooseAccount(), social.createKeyboard(keyboard));
-            }
+                Keyboard keyboard = socialConfig.getKeyboards().createAccountsListKeyboard(links, page);
+                if (keyboard != null) {
+                    socialPlayer.sendPrivateMessage(
+                            messages.getChooseAccount(),
+                            social.createKeyboard(keyboard)
+                    );
+                }
+            });
         }
 
         if (button.getCallbackData().startsWith("account")) {
             String[] args = button.getCallbackData().split(":");
             if (args.length < 2) return;
 
-            if (social.isCooldown(socialPlayer.getID())) {
-                socialPlayer.sendPrivateMessage(socialConfig.getMessages().getCooldown());
+            String accountName = args[1];
+
+            if (social.isCooldown(id)) {
+                socialPlayer.sendPrivateMessage(messages.getCooldown());
                 return;
             }
-            social.createCooldown(socialPlayer.getID(), 500);
+            social.createCooldown(id, 500);
 
-            plugin.getAuthManager().getProtectedPlayer(args[1]).thenAccept(player -> {
+            accountService.getProtectedPlayer(accountName).thenAccept(player -> {
                 if (!socialPlayer.checkAccountLink(player)) {
-                    socialPlayer.sendPrivateMessage(socialConfig.getMessages().getAccountNotLinked());
+                    socialPlayer.sendPrivateMessage(messages.getAccountNotLinked());
                     return;
                 }
 
-                String playerOnline = socialConfig.getMessages().getPlayerInfoOnline();
-                String playerOffline = socialConfig.getMessages().getPlayerInfoOffline();
-                String message = socialConfig.getMessages().getAccountInfo()
-                        .replace("%name%", player.getRealName())
-                        .replace("%lowercase_name%", player.getLowercaseName())
-                        .replace("%last_ip%", player.getLastIp())
-                        .replace("%reg_ip%", player.getRegisterIp())
-                        .replace("%is_online%", plugin.getProxy().getPlayer(player.getLowercaseName()) == null ? playerOffline : playerOnline);
-
-                socialPlayer.sendPrivateMessage(message, social.createKeyboard(socialConfig.getKeyboards().createAccountManageKeyboard(player)));
+                Keyboard keyboard = socialConfig.getKeyboards().createAccountManageKeyboard(player);
+                socialPlayer.sendPrivateMessage(
+                        social.createInfoMessage(player),
+                        social.createKeyboard(keyboard)
+                );
             });
         }
     }

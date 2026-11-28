@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.config;
+package com.beacmc.beacmcauth.api.config.settings;
 
 public interface ConfigMessages {
 
@@ -79,6 +79,8 @@ public interface ConfigMessages {
     String getCooldown();
 
     String getInternalError();
+
+    String getInternalErrorMessage();
 
     String getNameCaseFailed();
 

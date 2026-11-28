@@ -10,7 +10,7 @@ public interface ButtonClickRegistry {
 
     List<ButtonClickListener> getListeners();
 
-    default void executeListeners(SocialPlayer<?, ?> socialPlayer, Social<?, ?> social, Button button) {
+    default void executeListeners(SocialPlayer<?> socialPlayer, Social<?> social, Button button) {
         if (socialPlayer != null && social != null && button != null) {
             getListeners().forEach(listener -> listener.execute(socialPlayer, social, button));
         }

@@ -1,12 +1,14 @@
 package com.beacmc.beacmcauth.core.auth.protection;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
-import com.beacmc.beacmcauth.api.config.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+@ApiStatus.Internal
 @RequiredArgsConstructor
 final class DistributedAttackDetector {
 

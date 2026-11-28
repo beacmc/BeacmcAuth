@@ -10,10 +10,10 @@ import lombok.*;
 @AllArgsConstructor
 @ToString
 @Builder
-public class LinkPlayer<ID> {
+public class LinkPlayer {
 
     SocialType socialType;
     ProtectedPlayer player;
-    ID id;
+    long id;
     String code;
 }

@@ -8,10 +8,10 @@ import java.util.List;
 
 public class BaseLinkManager implements LinkManager {
 
-    private final List<LinkPlayer<?>> linkPlayers = new ArrayList<>();
+    private final List<LinkPlayer> linkPlayers = new ArrayList<>();
 
     @Override
-    public List<LinkPlayer<?>> getLinkPlayers() {
+    public List<LinkPlayer> getLinkPlayers() {
         return linkPlayers;
     }
 }

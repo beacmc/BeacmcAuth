@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api.config;
+package com.beacmc.beacmcauth.api.config.settings;
 
 public interface AntiBruteForceSettings {
 
@@ -21,7 +21,7 @@ public interface AntiBruteForceSettings {
         }
 
         default long getLockExpiresAtMillis() {
-            return getTrackingPeriodSeconds() * 1000L + System.currentTimeMillis();
+            return getLockDurationSeconds() * 1000L + System.currentTimeMillis();
         }
     }
 

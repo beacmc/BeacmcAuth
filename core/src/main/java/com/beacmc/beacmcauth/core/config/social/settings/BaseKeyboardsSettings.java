@@ -83,17 +83,17 @@ public class BaseKeyboardsSettings implements KeyboardsSettings {
     }
 
     @Override
-    public @Nullable Keyboard createAccountsListKeyboard(List<ProtectedPlayer> protectedPlayers, int page) {
+    public @Nullable Keyboard createAccountsListKeyboard(List<ProtectedPlayer> protectedPlayers, int pageIndex) {
         Keyboard keyboard = new Keyboard();
         List<List<Button>> buttons = new ArrayList<>();
         buttons.add(accountListKeyboardSettings.getHeaderButtons().stream()
-                .map(button -> button.parseButtonPlaceholders(Map.of("{page}", page)))
+                .map(button -> button.parseButtonPlaceholders(Map.of("{page}", pageIndex)))
                 .toList());
 
         int accountsInOnePage = accountListKeyboardSettings.getAccountsInOnePage();
 
-        final int start = page * accountsInOnePage;
-        final int end = Math.min(accountsInOnePage, protectedPlayers.size());
+        final int start = pageIndex * accountsInOnePage;
+        final int end = Math.min(start + accountsInOnePage, protectedPlayers.size());
         final List<ProtectedPlayer> pageContent = protectedPlayers.subList(start, end);
 
         if (pageContent.isEmpty()) {
@@ -108,7 +108,7 @@ public class BaseKeyboardsSettings implements KeyboardsSettings {
         )));
 
         buttons.add(accountListKeyboardSettings.getFooterButtons().stream()
-                .map(button -> button.parseButtonPlaceholders(Map.of("{page}", page)))
+                .map(button -> button.parseButtonPlaceholders(Map.of("{page}", pageIndex)))
                 .toList());
         return keyboard.setButtons(buttons);
     }
@@ -129,14 +129,14 @@ public class BaseKeyboardsSettings implements KeyboardsSettings {
         private List<Button> headerButtons = List.of();
         private List<Button> footerButtons = List.of(
                 Button.builder()
-                        .type(ButtonType.PRIMARY)
-                        .label("⏩")
-                        .callbackData("next:{page}")
-                        .build(),
-                Button.builder()
-                        .label("⏪")
+                        .label("<-")
                         .callbackData("previous:{page}")
                         .type(ButtonType.PRIMARY)
+                        .build(),
+                Button.builder()
+                        .type(ButtonType.PRIMARY)
+                        .label("->")
+                        .callbackData("next:{page}")
                         .build()
 
         );

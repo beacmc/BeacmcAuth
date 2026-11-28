@@ -6,7 +6,7 @@ import java.io.File;
 
 public interface ConfigLoader {
 
-    <T> T load(File file, Class<T> clazz, T obj);
+    <T> T load(File file, Class<T> clazz);
 
     YamlConfigurationProperties getDefaultConfigProperties();
 }

@@ -4,9 +4,10 @@ import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.auth.AuthenticatingPlayer;
 import com.beacmc.beacmcauth.api.auth.protection.model.AttemptResult;
-import com.beacmc.beacmcauth.api.cache.Cache;
-import com.beacmc.beacmcauth.api.config.AntiBruteForceSettings;
 import com.beacmc.beacmcauth.api.config.Config;
+import com.beacmc.beacmcauth.api.config.settings.AntiBruteForceSettings;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.database.account.AccountService;
 import com.beacmc.beacmcauth.api.dialog.DialogClickListener;
 import com.beacmc.beacmcauth.api.event.type.AuthLoginEvent;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
@@ -20,12 +21,20 @@ import com.github.retrooper.packetevents.wrapper.common.client.WrapperCommonClie
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @RequiredArgsConstructor
 public class LoginListener implements DialogClickListener {
 
     private final BeacmcAuth plugin;
-    private final GameCooldown cooldown = GameCooldown.getInstance();
+    private final GameCooldown cooldown;
+    private final AccountService accountService;
+
+    public LoginListener(BeacmcAuth plugin) {
+        this.plugin = plugin;
+        this.cooldown = GameCooldown.getInstance();
+        this.accountService = plugin.getDatabase().getAccountService();
+    }
 
     @Override
     public void onClick(User user, WrapperCommonClientCustomClickAction<?> clickAction) {
@@ -33,11 +42,11 @@ public class LoginListener implements DialogClickListener {
                 && clickAction.getPayload() instanceof NBTCompound nbt) {
 
             final AuthManager authManager = plugin.getAuthManager();
-            final Cache<AuthenticatingPlayer, String> authCache = authManager.getAuthPlayers();
             final Config config = plugin.getConfig();
+            final ConfigMessages messages = config.getMessages();
 
             ServerPlayer player = plugin.getProxy().getPlayer(user.getUUID());
-            AuthenticatingPlayer authPlayer = authCache.getCacheData(user.getName().toLowerCase());
+            AuthenticatingPlayer authPlayer = authManager.getAuthenticatingPlayer(player);
 
             if (authPlayer == null) {
                 player.closeDialog();
@@ -45,7 +54,7 @@ public class LoginListener implements DialogClickListener {
             }
 
             if (cooldown.isCooldown(player.getLowercaseName())) {
-                Dialog dialog = buildDialogWithError(config.getMessages().getDialogCooldown());
+                Dialog dialog = buildDialogWithError(messages.getDialogCooldown());
                 player.showDialog(dialog);
                 return;
             }
@@ -53,22 +62,28 @@ public class LoginListener implements DialogClickListener {
 
             ProtectedPlayer protectedPlayer = authPlayer.getPlayer();
             String password = nbt.getStringTagValueOrNull("password");
-            if (password == null || password.isBlank()) return;
 
-            authManager.checkPassword(protectedPlayer, password).thenAccept(result -> {
+            if (password == null || password.isBlank()) {
+                return;
+            }
+
+            authManager.checkPassword(protectedPlayer, password).thenCompose(result -> {
                 if (result) {
-                    player.sendMessage(config.getMessages().getLoginSuccess());
+                    player.sendMessage(messages.getLoginSuccess());
                     player.sendTitle("&7", "&7", 0, 25, 0);
-                    authManager.getAuthPlayers().removeById(protectedPlayer.getLowercaseName());
                     player.closeDialog();
 
-                    if (!plugin.getSocialManager().startPlayerConfirmations(protectedPlayer)) {
-                        plugin.getEventManager().fire(new AuthLoginEvent(protectedPlayer, player));
-                        authManager.performLogin(protectedPlayer);
-                        plugin.getSongManager().stop(player.getUUID());
-                        authManager.connectLobbyServer(player);
-                    }
-                    return;
+                    return plugin.getSocialManager().startPlayerConfirmations(protectedPlayer)
+                            .thenCompose(confirmation -> {
+                                if (!confirmation) {
+                                    return accountService.performLogin(player, protectedPlayer).thenAccept(ignored -> {
+                                        plugin.getEventManager().fire(new AuthLoginEvent(protectedPlayer, player));
+                                        plugin.getSongManager().stop(player.getUniqueId());
+                                        authManager.connectLobbyServer(player);
+                                    }).thenApply(ignored -> true);
+                                }
+                                return CompletableFuture.completedFuture(true);
+                            });
                 }
 
                 AntiBruteForceSettings.Distributed distributedSettings = plugin.getProtectionConfig()
@@ -83,14 +98,19 @@ public class LoginListener implements DialogClickListener {
                         && attemptResult.distributedAttackDetected();
 
                 if (!authPlayer.useAttempt() || distributedKickCheck) {
-                    player.disconnect(config.getMessages().getAttemptsLeft());
+                    player.disconnect(messages.getAttemptsLeft());
                 } else {
                     Dialog dialog = buildDialogWithError(
-                            config.getMessages().getDialogWrongPassword()
+                            messages.getDialogWrongPassword()
                                     .replace("%attempts%", String.valueOf(authPlayer.getAttempts()))
                     );
                     player.showDialog(dialog);
                 }
+                return CompletableFuture.completedFuture(true);
+            }).exceptionally(e -> {
+                player.disconnect(messages.getInternalError());
+                e.printStackTrace();
+                return null;
             });
         }
     }
@@ -98,7 +118,7 @@ public class LoginListener implements DialogClickListener {
     private Dialog buildDialogWithError(String error) {
         Map<String, ?> placeholders = Map.of("%error%", error);
         LoginDialogSettings loginDialogSettings = (LoginDialogSettings) plugin.getConfig().getLoginDialogSettings();
-        return plugin.getDialogManager().buildAndSave(
+        return plugin.getDialogManager().getAndSaveDialog(
                 getClass().getSimpleName(),
                 (manager) -> loginDialogSettings.createDialog(manager, placeholders),
                 placeholders

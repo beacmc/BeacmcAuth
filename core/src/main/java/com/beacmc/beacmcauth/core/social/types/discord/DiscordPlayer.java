@@ -2,15 +2,18 @@ package com.beacmc.beacmcauth.core.social.types.discord;
 
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.social.SocialPlayer;
+import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
-public class DiscordPlayer implements SocialPlayer<User, Long> {
+public class DiscordPlayer implements SocialPlayer<User> {
 
     private final User user;
 
@@ -19,8 +22,11 @@ public class DiscordPlayer implements SocialPlayer<User, Long> {
     }
 
     @Override
-    public void sendPrivateMessage(String message, @Nullable Object keyboard) {
-        user.openPrivateChannel()
+    public CompletableFuture<Void> sendPrivateMessage(
+            String message,
+            @Nullable Object keyboard
+    ) {
+        return user.openPrivateChannel()
                 .flatMap(channel -> {
                     MessageCreateAction action = channel.sendMessage(message);
                     if (keyboard instanceof List<?> list) {
@@ -34,11 +40,12 @@ public class DiscordPlayer implements SocialPlayer<User, Long> {
                     }
                     return action;
                 })
-                .queue();
+                .submit()
+                .thenApply(ignored -> null);
     }
 
     @Override
-    public Long getID() {
+    public long getID() {
         return user.getIdLong();
     }
 
@@ -50,5 +57,16 @@ public class DiscordPlayer implements SocialPlayer<User, Long> {
     @Override
     public User getOriginalSocialPlayer() {
         return user;
+    }
+
+    public static CompletableFuture<DiscordPlayer> create(@NotNull Guild guild, long id) {
+        return guild.retrieveMemberById(id).submit()
+                .thenApply(member -> new DiscordPlayer(member.getUser()));
+    }
+
+    public static CompletableFuture<DiscordPlayer> create(@NotNull JDA jda, long id) {
+        CompletableFuture<DiscordPlayer> future = new CompletableFuture<>();
+        jda.retrieveUserById(id).queue(user -> future.complete(new DiscordPlayer(user)));
+        return future;
     }
 }

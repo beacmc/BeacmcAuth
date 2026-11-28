@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 public class BaseConfigLoader implements ConfigLoader {
 
     @Override
-    public <T> T load(File file, Class<T> clazz, T obj) {
+    public <T> T load(File file, Class<T> clazz) {
         Path filePath = file.toPath();
         return YamlConfigurations.update(filePath, clazz, getDefaultConfigProperties());
     }

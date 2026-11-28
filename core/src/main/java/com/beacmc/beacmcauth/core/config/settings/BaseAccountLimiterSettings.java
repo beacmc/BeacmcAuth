@@ -1,6 +1,6 @@
-package com.beacmc.beacmcauth.core.config;
+package com.beacmc.beacmcauth.core.config.settings;
 
-import com.beacmc.beacmcauth.api.config.AccountLimiterSettings;
+import com.beacmc.beacmcauth.api.config.settings.AccountLimiterSettings;
 import de.exlll.configlib.Configuration;
 import lombok.Getter;
 
