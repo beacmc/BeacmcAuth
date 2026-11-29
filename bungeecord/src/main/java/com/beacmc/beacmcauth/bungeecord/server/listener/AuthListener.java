@@ -30,7 +30,6 @@ public class AuthListener implements Listener {
 
     private final BeacmcAuth plugin;
     private final AuthManager authManager;
-    private final SongManager songManager;
     private final ServerLogger logger;
 
     private static final Field rewriteIdField;
@@ -52,7 +51,6 @@ public class AuthListener implements Listener {
         this.plugin = plugin;
         this.logger = plugin.getServerLogger();
         this.authManager = plugin.getAuthManager();
-        this.songManager = plugin.getSongManager();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
