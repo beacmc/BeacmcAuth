@@ -46,8 +46,8 @@ public class DialogButton implements PlaceholderSupport {
 
     public ActionButton createActionButton(DialogManager manager, @Nullable Map<String, ?> placeholders) {
         CommonButtonData commonButtonData = new CommonButtonData(
-                AdventureColor.of(parsePlaceholders(label, placeholders)),
-                AdventureColor.of(parsePlaceholders(tooltip, placeholders)),
+                AdventureColor.miniMessage(parsePlaceholders(label, placeholders)),
+                AdventureColor.miniMessage(parsePlaceholders(tooltip, placeholders)),
                 width
         );
 
