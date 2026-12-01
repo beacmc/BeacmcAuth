@@ -15,7 +15,7 @@ jakartaMail = "2.2.0-M1"
 jda = "6.7.0"
 bstats = "3.2.1"
 nullcordxApi = "3.11.0"
-telegramBotApi = "10.3.0"
+telegramBotApi = "10.4.0"
 
 [libraries]
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
