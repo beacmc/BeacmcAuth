@@ -13,6 +13,7 @@ dependencies {
     compileOnly(libs.libbyCore)
     compileOnly(libs.jda)
     compileOnly(libs.bungeecordChat)
+    implementation(libs.minimessage)
 }
 
 publishing {

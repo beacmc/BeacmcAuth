@@ -16,6 +16,7 @@ jda = "6.7.0"
 bstats = "3.2.1"
 nullcordxApi = "3.11.0"
 telegramBotApi = "10.3.0"
+minimessage = "5.2.0"
 
 [libraries]
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
@@ -38,3 +39,4 @@ telegramBotApi = { module = "com.github.pengrad:java-telegram-bot-api", version.
 bstatsBungeecord = { module = "org.bstats:bstats-bungeecord", version.ref = "bstats" }
 bstatsVelocity = { module = "org.bstats:bstats-velocity", version.ref = "bstats" }
 nullcordxApi = { module = "net.shieldcommunity:nullcordx-api", version.ref = "nullcordxApi" }
+minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "minimessage" }
