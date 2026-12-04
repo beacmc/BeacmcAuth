@@ -53,6 +53,8 @@ public class RegisterListener implements DialogClickListener {
 
             ProtectedPlayer protectedPlayer = authPlayer.getPlayer();
 
+            if (protectedPlayer.isRegister()) return;
+
             boolean repeatPassword = config.isRegisterRepeatPassword();
             String firstPassword = nbt.getStringTagValueOrDefault("password", "");
             String secondPassword = nbt.getStringTagValueOrDefault("repeatPassword", "");
