@@ -7,10 +7,6 @@
   ],
   "dependencies": [
     {
-      "id": "luckperms",
-      "optional": true
-    },
-    {
       "id": "packetevents",
       "optional": false
     }

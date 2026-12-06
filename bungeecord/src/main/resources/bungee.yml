@@ -4,5 +4,3 @@ main: com.beacmc.beacmcauth.bungeecord.BungeeBeacmcAuth
 author: beacmc
 depends:
   - packetevents
-softDepends:
-  - LuckPerms
