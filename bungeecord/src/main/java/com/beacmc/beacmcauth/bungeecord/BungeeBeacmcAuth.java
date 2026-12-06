@@ -1,6 +1,7 @@
 package com.beacmc.beacmcauth.bungeecord;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
+import com.beacmc.beacmcauth.api.BeacmcAuthProvider;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.bungeecord.auth.BungeePremiumChangerProvider;
 import com.beacmc.beacmcauth.bungeecord.auth.protection.attack.NCXAttackProviderBootstrap;
@@ -36,6 +37,7 @@ public final class BungeeBeacmcAuth extends Plugin {
                 .setPremiumProvider(new BungeePremiumChangerProvider());
 
         beacmcAuth.onEnable();
+        BeacmcAuthProvider.setInstance(beacmcAuth);
         NCXAttackProviderBootstrap.bootstrap(beacmcAuth);
 
         Config config = beacmcAuth.getConfig();

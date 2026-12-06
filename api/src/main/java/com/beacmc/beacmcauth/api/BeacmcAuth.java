@@ -85,4 +85,8 @@ public interface BeacmcAuth {
     ProtectionManager getProtectionManager();
 
     ProtectionConfig getProtectionConfig();
+
+    static BeacmcAuth getInstance() {
+        return BeacmcAuthProvider.getInstance();
+    }
 }

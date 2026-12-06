@@ -1,6 +1,7 @@
 package com.beacmc.beacmcauth.velocity;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
+import com.beacmc.beacmcauth.api.BeacmcAuthProvider;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.core.BaseBeacmcAuth;
 import com.beacmc.beacmcauth.velocity.auth.VelocityPremiumChangerProvider;
@@ -57,6 +58,7 @@ public final class VelocityBeacmcAuth {
                 .setServerLogger(new VelocityServerLogger(beacmcAuth))
                 .setPremiumProvider(new VelocityPremiumChangerProvider());
         beacmcAuth.onEnable();
+        BeacmcAuthProvider.setInstance(beacmcAuth);
 
         Config config = beacmcAuth.getConfig();
         Metrics metrics = getMetricsFactory().make(this, 23880);
