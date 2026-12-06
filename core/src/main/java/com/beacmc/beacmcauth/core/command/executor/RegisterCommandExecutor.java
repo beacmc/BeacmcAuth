@@ -59,7 +59,7 @@ public class RegisterCommandExecutor implements CommandExecutor {
                 return CompletableFuture.completedFuture(null);
             }
 
-            if (protectedPlayer.isRegister()) {
+            if (protectedPlayer.isRegistered()) {
                 player.sendMessage(messages.getAlreadyRegister());
                 return CompletableFuture.completedFuture(null);
             }
@@ -83,9 +83,9 @@ public class RegisterCommandExecutor implements CommandExecutor {
 
             return accountService.register(protectedPlayer, password).thenAccept(ignored -> {
                 player.sendMessage(messages.getRegisterSuccess()
-                        .replace("%password%", password));
+                        .replace("%password%", password), false);
 
-                player.sendTitle("&7", "&7", 0, 25, 0);
+                player.resetTitle();
                 player.sendMessage(messages.getNotLinked());
                 plugin.getSongManager().stop(player.getUniqueId());
                 plugin.getEventManager().fire(new AuthRegisterEvent(protectedPlayer, player));

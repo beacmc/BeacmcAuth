@@ -70,7 +70,7 @@ public class DiscordRunnable implements Runnable {
                 || !player.isConnected()) {
             task.cancel();
             plugin.getSongManager().stop(player.getUniqueId());
-            player.sendTitle("", "", 0, 10, 0);
+            player.resetTitle();
             return;
         }
 

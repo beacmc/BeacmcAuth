@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.bstatsBungeecord)
     implementation(libs.libbyBungee)
     compileOnly(libs.nullcordxApi)
+    compileOnly(libs.packetevents)
 }
 
 tasks {

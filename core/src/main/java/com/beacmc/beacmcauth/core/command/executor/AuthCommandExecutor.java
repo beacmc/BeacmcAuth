@@ -77,7 +77,7 @@ public class AuthCommandExecutor implements CommandExecutor {
             return accountService.deleteAccount(protectedPlayer).thenAccept(result -> {
                 if (result) {
                     @Nullable ServerPlayer player = plugin.getProxy()
-                            .getPlayer(protectedPlayer.getLowercaseName());
+                            .getPlayer(protectedPlayer.getUniqueId());
                     if (player != null) {
                         player.disconnect(messages.getYourAccountDeletedDisconnect());
                     }
@@ -148,7 +148,7 @@ public class AuthCommandExecutor implements CommandExecutor {
                 return CompletableFuture.completedFuture(null);
             }
 
-            if (!protectedPlayer.isRegister()) {
+            if (!protectedPlayer.isRegistered()) {
                 sender.sendMessage(messages.getAccountNotFound());
                 return CompletableFuture.completedFuture(null);
             }

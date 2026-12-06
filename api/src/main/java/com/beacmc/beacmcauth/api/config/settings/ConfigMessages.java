@@ -84,8 +84,6 @@ public interface ConfigMessages {
 
     String getNameCaseFailed();
 
-    String getLinkCodeAbsent();
-
     String getAlreadyLinked();
 
     String getLinkCommandUsage();

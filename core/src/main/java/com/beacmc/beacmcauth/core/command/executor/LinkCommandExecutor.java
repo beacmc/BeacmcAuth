@@ -9,7 +9,7 @@ import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import com.beacmc.beacmcauth.api.social.Social;
 import com.beacmc.beacmcauth.api.social.SocialManager;
 import com.beacmc.beacmcauth.api.social.link.LinkManager;
-import com.beacmc.beacmcauth.api.social.link.LinkPlayer;
+import com.beacmc.beacmcauth.api.social.link.LinkRequest;
 import com.beacmc.beacmcauth.core.cache.cooldown.GameCooldown;
 
 import java.util.List;
@@ -45,42 +45,33 @@ public class LinkCommandExecutor implements CommandExecutor {
         }
         cooldown.createCooldown(player.getLowercaseName(), 10_000);
 
-        final List<LinkPlayer> linkPlayers = linkManager.getPlayersByName(player.getName());
-
-        if (linkPlayers.isEmpty()) {
-            player.sendMessage(messages.getLinkCodeAbsent());
-            return;
-        }
-
         if (args.length < 1) {
             player.sendMessage(messages.getLinkCommandUsage());
             return;
         }
 
-        LinkPlayer linkPlayer = linkPlayers.stream()
-                .filter(execute -> execute.getCode().equals(args[0]))
-                .findFirst()
-                .orElse(null);
+        String code = args[0];
+        LinkRequest linkRequest = linkManager.getLinkRequest(player.getUniqueId(), code);
 
-        if (linkPlayer == null || linkPlayer.getCode() == null) {
+        if (linkRequest == null || linkRequest.getCode() == null) {
             player.sendMessage(messages.getIncorrectCode());
             return;
         }
-        Social<?> social = socialManager.getSocialByType(linkPlayer.getSocialType());
 
+        Social<?> social = socialManager.getSocialByType(linkRequest.getSocialType());
         if (social != null) {
-            if (social.isPlayerLinked(linkPlayer.getPlayer())) {
+            if (social.isPlayerLinked(linkRequest.getProtectedPlayer())) {
                 player.sendMessage(messages.getAlreadyLinked());
                 return;
             }
-            social.linkPlayer(linkPlayer.getPlayer(), linkPlayer.getId())
+            social.linkPlayer(linkRequest.getProtectedPlayer(), linkRequest.getId())
                     .thenAccept(ignored -> {
-                        linkManager.getLinkPlayers().remove(linkPlayer);
+                        linkManager.getLinkPlayers().remove(linkRequest);
                         player.sendMessage(messages.getLinkSuccess());
                     }).exceptionally(error -> {
-                        linkManager.getLinkPlayers().remove(linkPlayer);
-                        error.printStackTrace();
+                        linkManager.getLinkPlayers().remove(linkRequest);
                         player.sendMessage(messages.getInternalErrorMessage());
+                        error.printStackTrace();
                         return null;
                     });
         }

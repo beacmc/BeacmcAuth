@@ -84,7 +84,7 @@ public class BaseAuthManager implements AuthManager {
 
             ProtectedPlayer protectedPlayer = authPlayer.getPlayer();
 
-            if (protectedPlayer.isRegister()) {
+            if (protectedPlayer.isRegistered()) {
                 player.showDialog(dialogManager.getDialog(DialogType.LOGIN));
             } else {
                 player.showDialog(dialogManager.getDialog(DialogType.REGISTER));
@@ -153,7 +153,7 @@ public class BaseAuthManager implements AuthManager {
                     return CompletableFuture.failedFuture(new SecurityException("The nicknames don't match"));
                 }
 
-                if (!protectedPlayer.isRegister()) {
+                if (!protectedPlayer.isRegistered()) {
                     if (protectionManager.isBlockedAction(player, AuthActionTypes.REGISTER)) {
                         player.disconnect(messages.getRegisterBlockedDisconnect());
                         return CompletableFuture.failedFuture(new IllegalStateException("Registration is unavailable."));
@@ -233,10 +233,6 @@ public class BaseAuthManager implements AuthManager {
                 player.disconnect(messages.getInternalError());
                 return CompletableFuture.failedFuture(new CompletionException(e));
             }
-        }).exceptionally(e -> {
-            logger.error("BaseAuthManager#onConnect have " + e.getClass().getSimpleName());
-            logger.error("Message: " + e.getMessage());
-            return null;
         });
     }
 
@@ -255,7 +251,7 @@ public class BaseAuthManager implements AuthManager {
                 return CompletableFuture.completedFuture(null);
             }
 
-            if (!protectedPlayer.isRegister()) {
+            if (!protectedPlayer.isRegistered()) {
                 return CompletableFuture.completedFuture(null);
             }
 
@@ -352,6 +348,10 @@ public class BaseAuthManager implements AuthManager {
 
     @Override
     public CompletableFuture<Boolean> checkPassword(ProtectedPlayer player, String password) {
+        if (!player.isRegistered()) {
+            return CompletableFuture.completedFuture(false);
+        }
+
         HashedPassword model = player.getHashedPassword();
         String hashedPassword = model.getPassword();
         String hashId = model.getHashId();

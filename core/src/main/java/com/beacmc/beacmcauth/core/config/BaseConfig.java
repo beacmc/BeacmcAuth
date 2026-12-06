@@ -204,7 +204,6 @@ public class BaseConfig implements Config {
                 &7Required name: &#ffbb00%need_name%
                 """;
 
-        String linkCodeAbsent = "&7No code has been sent to your account yet";
         String alreadyLinked = "&7Your account is already linked to this social network";
         String linkCommandUsage = "&7Usage: &#ffbb00/link <code>";
         String incorrectCode = "&7You have entered the wrong code for the binding";

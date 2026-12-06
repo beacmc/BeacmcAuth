@@ -69,7 +69,7 @@ public class TelegramRunnable implements Runnable {
                 || confirmationPlayer.getCurrentConfirmation().getType() != SocialType.TELEGRAM
                 || !player.isConnected()) {
             task.cancel();
-            player.sendTitle("", "", 0, 10, 0);
+            player.resetTitle();
             plugin.getSongManager().stop(player.getUniqueId());
             return;
         }

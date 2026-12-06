@@ -5,6 +5,7 @@ import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumChangerProvider;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumPlayer;
 import com.beacmc.beacmcauth.api.config.Config;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
 import com.beacmc.beacmcauth.api.logger.ServerLogger;
 import com.beacmc.beacmcauth.api.server.Server;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
@@ -30,7 +31,6 @@ public class AuthListener implements Listener {
 
     private final BeacmcAuth plugin;
     private final AuthManager authManager;
-    private final SongManager songManager;
     private final ServerLogger logger;
 
     private static final Field rewriteIdField;
@@ -52,7 +52,6 @@ public class AuthListener implements Listener {
         this.plugin = plugin;
         this.logger = plugin.getServerLogger();
         this.authManager = plugin.getAuthManager();
-        this.songManager = plugin.getSongManager();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -115,24 +114,18 @@ public class AuthListener implements Listener {
 
     @EventHandler
     public void onConnect(ServerConnectEvent event) {
-        ProxiedPlayer player = event.getPlayer();
         if (event.getReason() == ServerConnectEvent.Reason.JOIN_PROXY) {
-            ServerInfo defaultServer = event.getTarget();
-
+            ServerPlayer player = new BungeeServerPlayer(event.getPlayer());
+            ConfigMessages messages = plugin.getConfig().getMessages();
             event.setCancelled(true);
 
-            authManager.onConnect(new BungeeServerPlayer(player)).thenAccept(server -> {
+            authManager.onConnect(player).thenAccept(server -> {
                 if (server != null) {
-                    player.connect(server.getOriginalServer(), (connResult, throwable) -> {
-                        if (throwable != null) {
-                            player.connect(defaultServer);
-                        }
-                    });
-                } else {
-                    player.connect(defaultServer);
+                    player.connect(server);
                 }
             }).exceptionally(e -> {
-                player.connect(defaultServer);
+                e.printStackTrace();
+                player.disconnect(messages.getInternalError());
                 return null;
             });
         }

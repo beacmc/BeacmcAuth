@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api;
+package com.beacmc.beacmcauth.api.util;
 
 import io.github.retrooper.packetevents.adventure.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.Component;

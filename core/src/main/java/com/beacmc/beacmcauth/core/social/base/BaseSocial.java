@@ -44,7 +44,7 @@ public abstract class BaseSocial<T> implements Social<T> {
         final SocialMessages messages = getSocialConfig().getMessages();
 
         String playerOnline = messages.getPlayerInfoOnline();
-        String playerOffline = messages.getPlayerOffline();
+        String playerOffline = messages.getPlayerInfoOffline();
 
         String lastIp = player.getLastIp();
         String registerIp = player.getRegisterIp();

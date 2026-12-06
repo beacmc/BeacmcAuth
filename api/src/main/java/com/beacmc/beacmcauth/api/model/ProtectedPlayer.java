@@ -54,13 +54,13 @@ public class ProtectedPlayer implements CachedData<UUID> {
     @Setter(AccessLevel.NONE)
     @Getter(AccessLevel.NONE)
     @DatabaseField(columnName = PASSWORD_COLUMN)
-    private @Nullable String password;
+    private transient @Nullable String password;
 
     @ToString.Exclude
     @Setter(AccessLevel.NONE)
     @Getter(AccessLevel.NONE)
     @DatabaseField(columnName = HASH_TYPE_COLUMN)
-    private @Nullable String hash_type;
+    private transient @Nullable String hash_type;
 
     @DatabaseField(columnName = SESSION_COLUMN, defaultValue = "0")
     private long session;
@@ -131,7 +131,7 @@ public class ProtectedPlayer implements CachedData<UUID> {
         return hashedPassword;
     }
 
-    public boolean isRegister() {
+    public boolean isRegistered() {
         return password != null;
     }
 

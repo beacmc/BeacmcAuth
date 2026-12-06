@@ -30,46 +30,45 @@ public class TelegramUpdatesListener implements UpdatesListener {
         if (telegram == null || updates.isEmpty())
             return CONFIRMED_UPDATES_NONE;
 
-        CompletableFuture.supplyAsync(() -> {
-            final Update update = updates.getFirst();
-            final Message message = update.message();
-            final CallbackQuery callbackQuery = update.callbackQuery();
+        CompletableFuture.runAsync(() -> {
+            for (Update update : updates) {
+                final Message message = update.message();
+                final CallbackQuery callbackQuery = update.callbackQuery();
 
-            if (message != null && message.text() != null) {
-                String text = message.text();
-                String[] args = text.split("\\s+");
-                if (args.length > 0) {
-                    String replacedText = text.replace(args[0], "").trim();
-                    manager.getSocialCommandRegistry().executeCommands(
-                            new TelegramPlayer(telegram, message.from()),
+                if (message != null && message.text() != null) {
+                    String text = message.text();
+                    String[] args = text.split("\\s+");
+                    if (args.length > 0) {
+                        String replacedText = text.replace(args[0], "").trim();
+                        manager.getSocialCommandRegistry().executeCommands(
+                                new TelegramPlayer(telegram, message.from()),
+                                telegram,
+                                args[0],
+                                replacedText.split("\\s+")
+                        );
+                    }
+                }
+
+                if (callbackQuery != null && callbackQuery.data() != null) {
+                    String callbackId = callbackQuery.id();
+                    telegram.getTelegramBot().execute(new AnswerCallbackQuery(callbackId));
+                    Button button = Button.builder()
+                            .type(ButtonType.SECONDARY)
+                            .label("")
+                            .callbackData(callbackQuery.data())
+                            .build();
+
+                    manager.getButtonClickRegistry().executeListeners(
+                            new TelegramPlayer(
+                                    telegram,
+                                    callbackQuery.from()
+                            ),
                             telegram,
-                            args[0],
-                            replacedText.split("\\s+")
-                    );
+                            button);
                 }
             }
-
-            if (callbackQuery != null && callbackQuery.data() != null) {
-                String callbackId = callbackQuery.id();
-                telegram.getTelegramBot().execute(new AnswerCallbackQuery(callbackId));
-                Button button = Button.builder()
-                        .type(ButtonType.SECONDARY)
-                        .label("")
-                        .callbackData(callbackQuery.data())
-                        .build();
-
-                manager.getButtonClickRegistry().executeListeners(
-                        new TelegramPlayer(
-                                telegram,
-                                callbackQuery.from()
-                        ),
-                        telegram,
-                        button);
-            }
-            return null;
         }, TelegramExecutor.EXECUTOR_SERVICE).exceptionally(error -> {
-            plugin.getServerLogger().error("TelegramUpdatesListener#process have " + error.getClass().getSimpleName());
-            plugin.getServerLogger().error("Message: " + error.getMessage());
+            error.printStackTrace();
             return null;
         });
         return UpdatesListener.CONFIRMED_UPDATES_ALL;

@@ -6,10 +6,6 @@ public interface SocialMessages {
 
     String getConfirmationMessage();
 
-    String getConfirmationButtonAcceptText();
-
-    String getConfirmationButtonDeclineText();
-
     String getNoConfirmation();
 
     String getConfirmationSuccess();
@@ -17,8 +13,6 @@ public interface SocialMessages {
     String getConfirmationDenied();
 
     String getPlayerOffline();
-
-    String getPrivateChannelOnly();
 
     String getLinkCommandUsage();
 
@@ -36,15 +30,9 @@ public interface SocialMessages {
 
     String getAccountInfo();
 
-    String getAccountResetPasswordButton();
-
     String getAccountResetPassword();
 
-    String getAccountUnlinkButton();
-
     String getCooldown();
-
-    String getAccountAlreadyUnlink();
 
     String getAccountUnlinkSuccess();
 
@@ -56,17 +44,11 @@ public interface SocialMessages {
 
     String getPlayerInfoOffline();
 
-    String getAccountKickButton();
-
     String getAccountKickSuccess();
-
-    String getAccount2faToggleButton();
 
     String getAccount2faEnabled();
 
     String getAccount2faDisabled();
-
-    String getAccountBanToggleButton();
 
     String getAccountBanned();
 

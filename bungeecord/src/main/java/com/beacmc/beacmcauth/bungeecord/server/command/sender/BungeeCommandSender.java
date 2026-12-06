@@ -20,6 +20,11 @@ public class BungeeCommandSender implements CommandSender {
     }
 
     @Override
+    public void sendMessage(String message, boolean cache) {
+        sender.sendMessage(messageProvider.createMessage(message, cache).toBaseComponent());
+    }
+
+    @Override
     public boolean hasPermission(String perm) {
         return sender.hasPermission(perm);
     }

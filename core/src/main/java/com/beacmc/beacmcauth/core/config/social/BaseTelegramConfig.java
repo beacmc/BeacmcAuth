@@ -38,41 +38,65 @@ public class BaseTelegramConfig implements TelegramConfig {
     @SuppressWarnings("FieldMayBeFinal")
     public static class Messages implements SocialMessages {
 
-        String startMessage = "Usage: !link <player>";
-        String confirmationMessage = "Your account %name% is being accessed from the following IP address: %ip%\n> Choose an action below";
-        String confirmationButtonAcceptText = "Accept";
-        String confirmationButtonDeclineText = "Decline";
-        String noConfirmation = "No confirmation for logging into the server was received";
-        String confirmationSuccess = "You have successfully confirmed logging in to the server";
-        String confirmationDenied = "You refused to log on to the server";
-        String playerOffline = "The player is not in the game right now";
-        String privateChannelOnly = "This command can only be used in private messages with the bot";
-        String linkCommandUsage = "Usage: !link <player>";
-        String linkCommandPlayerOffline = "Player is offline";
+        String startMessage = "Usage: <code>!link &lt;player&gt;</code>";
+
+        String confirmationMessage = """
+            Your account <b>%name%</b> is being accessed from the following IP address:
+            <code>%ip%</code>
+
+            Choose an action below:
+            """;
+
+        String noConfirmation = "No login confirmation was received";
+        String confirmationSuccess = "You have successfully confirmed your login";
+        String confirmationDenied = "You have denied the login attempt";
+
+        String playerOffline = "The player is currently offline";
+
+        String linkCommandUsage = "Usage: <code>!link &lt;player&gt;</code>";
+        String linkCommandPlayerOffline = "The player is currently offline";
         String linkCommandPlayerNotFound = "Player not found";
         String linkCommandAlreadyLinked = "This account is already linked to Telegram";
-        String linkLimit = "You have reached the limit of bindings per account";
-        String linkMessage = "You have created a code to link the account ***%name%***.\n> `%code%`";
-        String chooseAccount = "Choose account please";
-        String accountInfo = "> Real name: `%name%` (`%lowercase_name%`)\n> Last Ip Address: ||`%last_ip%`||\n> Register Ip: ||`%reg_ip%||\n\n- Account status: %is_online%";
-        String accountResetPasswordButton = "Reset password";
-        String accountResetPassword = "You have successfully reset the password on your **%name%** account. \n> New password: ||`%password%`||";
-        String accountUnlinkButton = "Unlink account";
-        String cooldown = "Wait before the next use";
-        String accountAlreadyUnlink = "You've already unlinked your Telegram account.";
-        String accountUnlinkSuccess = "You have successfully unlinked the account from Telegram";
-        String unlinkDisabled = "Account unlinking is not possible. Administration has switched off this feature";
-        String accountNotLinked = "This account is in no way related to your Telegram account";
+        String linkLimit = "You have reached the maximum number of linked accounts";
+
+        String linkMessage = """
+            You have generated a code to link the account <b>%name%</b>.
+            <blockquote><code>%code%</code></blockquote>
+            """;
+
+        String chooseAccount = "Please choose an account";
+
+        String accountInfo = """
+            <b>Real name:</b> <code>%name%</code> (<code>%lowercase_name%</code>)
+            <b>Last IP address:</b> <tg-spoiler><code>%last_ip%</code></tg-spoiler>
+            <b>Registration IP:</b> <tg-spoiler><code>%reg_ip%</code></tg-spoiler>
+
+            <b>Account status:</b> %is_online%
+            """;
+
+        String accountResetPassword = """
+            You have successfully reset the password for your <b>%name%</b> account.
+
+            <b>New password:</b> <tg-spoiler><code>%password%</code></tg-spoiler>
+            """;
+
+        String cooldown = "Please wait before using this command again";
+
+        String accountUnlinkSuccess = "Your account has been successfully unlinked from Telegram";
+        String unlinkDisabled = "Account unlinking is disabled by the administration";
+        String accountNotLinked = "This account is not linked to your Telegram account";
+
         String playerInfoOnline = "Online";
         String playerInfoOffline = "Offline";
-        String accountKickButton = "Kick";
-        String accountKickSuccess = "The account was kicked off the server";
-        String account2faToggleButton = "Toggle 2FA";
-        String account2faEnabled = "Two-step authorization enabled";
-        String account2faDisabled = "Two-step authorization disabled";
-        String accountBanToggleButton = "Toggle BAN";
-        String accountBanned = "Account successfully banned";
-        String accountUnbanned = "Account successfully unbanned";
+
+        String accountKickSuccess = "The account has been successfully kicked from the server";
+
+        String account2faEnabled = "Two-factor authentication has been enabled";
+        String account2faDisabled = "Two-factor authentication has been disabled";
+
+        String accountBanned = "Account has been successfully banned";
+        String accountUnbanned = "Account has been successfully unbanned";
+
         String accountsEmpty = "You don't have any linked accounts";
     }
 }

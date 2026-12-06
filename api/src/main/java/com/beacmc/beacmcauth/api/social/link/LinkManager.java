@@ -3,26 +3,22 @@ package com.beacmc.beacmcauth.api.social.link;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.social.SocialType;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import javax.print.DocFlavor;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 public interface LinkManager {
 
-    default void createLinkRequest(
-            @NotNull final ProtectedPlayer player,
-            final long id,
-            @NotNull final String code,
-            @NotNull final SocialType socialType
-    ) {
-        getLinkPlayers().add(new LinkPlayer(socialType, player, id, code));
-    }
+    void createLinkRequest(@NotNull final ProtectedPlayer player,
+                           final long id,
+                           @NotNull final String code,
+                           @NotNull final SocialType socialType);
 
-    default List<LinkPlayer> getPlayersByName(@NotNull String name) {
-        return getLinkPlayers().stream()
-                .filter(execute -> execute.getPlayer().getLowercaseName().equals(name.toLowerCase()))
-                .collect(Collectors.toList());
-    }
+    @Nullable LinkRequest getLinkRequest(@NotNull UUID id, String code);
 
-    List<LinkPlayer> getLinkPlayers();
+    List<LinkRequest> getLinkRequestsById(@NotNull UUID id);
+
+    List<LinkRequest> getLinkPlayers();
 }

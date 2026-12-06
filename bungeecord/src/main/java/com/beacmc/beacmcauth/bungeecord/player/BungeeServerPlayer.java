@@ -50,6 +50,13 @@ public class BungeeServerPlayer implements ServerPlayer {
     }
 
     @Override
+    public void sendMessage(String message, boolean cache) {
+        if (isConnected()) {
+            player.sendMessage(messageProvider.createMessage(message, cache).toBaseComponent());
+        }
+    }
+
+    @Override
     public boolean isConnected() {
         return player.isConnected();
     }
@@ -84,9 +91,9 @@ public class BungeeServerPlayer implements ServerPlayer {
     }
 
     @Override
-    public void disconnect(String message) {
-        logger.debug("Player(" + player.getName() + ") disconnect for message: " + message);
-        player.disconnect(messageProvider.createMessage(message).toBaseComponent());
+    public void disconnect(String message, boolean cache) {
+        logger.debug("Player( "+ getName() + ") disconnect for message: " + message);
+        player.disconnect(messageProvider.createMessage(message, cache).toBaseComponent());
     }
 
     @Override

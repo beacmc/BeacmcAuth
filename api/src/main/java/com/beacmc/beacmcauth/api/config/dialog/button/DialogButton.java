@@ -1,7 +1,7 @@
 package com.beacmc.beacmcauth.api.config.dialog.button;
 
-import com.beacmc.beacmcauth.api.AdventureColor;
-import com.beacmc.beacmcauth.api.PlaceholderSupport;
+import com.beacmc.beacmcauth.api.util.AdventureColor;
+import com.beacmc.beacmcauth.api.util.PlaceholderSupport;
 import com.beacmc.beacmcauth.api.dialog.DialogManager;
 import com.github.retrooper.packetevents.protocol.chat.clickevent.OpenUrlClickEvent;
 import com.github.retrooper.packetevents.protocol.chat.clickevent.RunCommandClickEvent;

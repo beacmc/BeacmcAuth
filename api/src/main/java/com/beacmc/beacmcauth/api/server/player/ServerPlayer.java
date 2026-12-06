@@ -15,6 +15,7 @@ import com.github.retrooper.packetevents.wrapper.common.server.WrapperCommonServ
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerClearDialog;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerShowDialog;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerClearDialog;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerClearTitles;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerShowDialog;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSoundEffect;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +35,11 @@ public interface ServerPlayer extends CommandSender {
 
     void connect(Server server);
 
-    void disconnect(String message);
+    default void disconnect(String message) {
+        disconnect(message, true);
+    }
+
+    void disconnect(String message, boolean cache);
 
     void sendTitle(String title, String subtitle, long in, long stay, long out);
 
@@ -56,6 +61,14 @@ public interface ServerPlayer extends CommandSender {
             user.sendPacket(packet);
         }
     }
+
+    default void resetTitle() {
+        User user = PacketEvents.getAPI().getPlayerManager().getUser(getOriginalPlayer());
+        if (user != null) {
+            user.sendPacket(new WrapperPlayServerClearTitles(true));
+        }
+    }
+
 
     default void playSound(Sound sound, float volume, float pitch, Vector3d location) {
         User user = PacketEvents.getAPI().getPlayerManager().getUser(getOriginalPlayer());

@@ -40,8 +40,14 @@ public class VelocityServerPlayer implements ServerPlayer {
     @Override
     public void sendMessage(String message) {
         if (isConnected()) {
-            logger.debug("Send message to player(" + player.getUsername() + "): " + message);
             player.sendMessage(messageProvider.createMessage(message).toComponent());
+        }
+    }
+
+    @Override
+    public void sendMessage(String message, boolean cache) {
+        if (isConnected()) {
+            player.sendMessage(messageProvider.createMessage(message, cache).toComponent());
         }
     }
 
@@ -59,31 +65,33 @@ public class VelocityServerPlayer implements ServerPlayer {
     @Override
     public void connect(Server server) {
         logger.debug("Create connection request. Player(" + player.getUsername() + "), Server(" + server.getName() + ")");
-        player.createConnectionRequest(server.getOriginalServer()).connect().whenComplete((result, throwable) -> {
-            if (throwable != null) {
-                logger.warn("%s failed connect to server %s".formatted(player.getUsername(), server.getName()));
-                logger.warn(throwable.getMessage());
-                return;
-            }
+        player.createConnectionRequest(server.getOriginalServer())
+                .connect()
+                .whenComplete((result, throwable) -> {
+                    if (throwable != null) {
+                        logger.warn("%s failed connect to server %s".formatted(player.getUsername(), server.getName()));
+                        logger.warn(throwable.getMessage());
+                        return;
+                    }
 
-            switch (result.getStatus()) {
-                case SUCCESS:
-                case ALREADY_CONNECTED:
-                case CONNECTION_IN_PROGRESS:
-                    break;
+                    switch (result.getStatus()) {
+                        case SUCCESS:
+                        case ALREADY_CONNECTED:
+                        case CONNECTION_IN_PROGRESS:
+                            break;
 
-                case SERVER_DISCONNECTED:
-                case CONNECTION_CANCELLED:
-                    logger.warn("%s failed connect to server %s".formatted(player.getUsername(), server.getName()));
-                    break;
-            }
-        });
+                        case SERVER_DISCONNECTED:
+                        case CONNECTION_CANCELLED:
+                            logger.warn("%s failed connect to server %s".formatted(player.getUsername(), server.getName()));
+                            break;
+                    }
+                });
     }
 
     @Override
-    public void disconnect(String message) {
+    public void disconnect(String message, boolean cache) {
         logger.debug("Player( "+ player.getUsername() + ") disconnect for message: " + message);
-        player.disconnect(messageProvider.createMessage(message).toComponent());
+        player.disconnect(messageProvider.createMessage(message, cache).toComponent());
     }
 
     @Override

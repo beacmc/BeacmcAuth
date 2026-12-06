@@ -29,11 +29,13 @@ public class LoginListener implements DialogClickListener {
     private final BeacmcAuth plugin;
     private final GameCooldown cooldown;
     private final AccountService accountService;
+    private final AuthManager authManager;
 
     public LoginListener(BeacmcAuth plugin) {
         this.plugin = plugin;
         this.cooldown = GameCooldown.getInstance();
         this.accountService = plugin.getDatabase().getAccountService();
+        this.authManager = plugin.getAuthManager();
     }
 
     @Override
@@ -41,7 +43,6 @@ public class LoginListener implements DialogClickListener {
         if (clickAction.getId().toString().equals("beacmcauth:confirm-login")
                 && clickAction.getPayload() instanceof NBTCompound nbt) {
 
-            final AuthManager authManager = plugin.getAuthManager();
             final Config config = plugin.getConfig();
             final ConfigMessages messages = config.getMessages();
 
@@ -54,7 +55,7 @@ public class LoginListener implements DialogClickListener {
             }
 
             if (cooldown.isCooldown(player.getLowercaseName())) {
-                Dialog dialog = buildDialogWithError(messages.getDialogCooldown());
+                Dialog dialog = createDialogWithError(messages.getDialogCooldown());
                 player.showDialog(dialog);
                 return;
             }
@@ -70,7 +71,7 @@ public class LoginListener implements DialogClickListener {
             authManager.checkPassword(protectedPlayer, password).thenCompose(result -> {
                 if (result) {
                     player.sendMessage(messages.getLoginSuccess());
-                    player.sendTitle("&7", "&7", 0, 25, 0);
+                    player.resetTitle();
                     player.closeDialog();
 
                     return plugin.getSocialManager().startPlayerConfirmations(protectedPlayer)
@@ -100,7 +101,7 @@ public class LoginListener implements DialogClickListener {
                 if (!authPlayer.useAttempt() || distributedKickCheck) {
                     player.disconnect(messages.getAttemptsLeft());
                 } else {
-                    Dialog dialog = buildDialogWithError(
+                    Dialog dialog = createDialogWithError(
                             messages.getDialogWrongPassword()
                                     .replace("%attempts%", String.valueOf(authPlayer.getAttempts()))
                     );
@@ -115,7 +116,7 @@ public class LoginListener implements DialogClickListener {
         }
     }
 
-    private Dialog buildDialogWithError(String error) {
+    private Dialog createDialogWithError(String error) {
         Map<String, ?> placeholders = Map.of("%error%", error);
         LoginDialogSettings loginDialogSettings = (LoginDialogSettings) plugin.getConfig().getLoginDialogSettings();
         return plugin.getDialogManager().getAndSaveDialog(

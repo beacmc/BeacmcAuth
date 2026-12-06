@@ -1,6 +1,7 @@
 package com.beacmc.beacmcauth.velocity;
 
 import com.beacmc.beacmcauth.api.BeacmcAuth;
+import com.beacmc.beacmcauth.api.BeacmcAuthProvider;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.core.BaseBeacmcAuth;
 import com.beacmc.beacmcauth.velocity.auth.VelocityPremiumChangerProvider;
@@ -39,7 +40,10 @@ public final class VelocityBeacmcAuth {
     private final Metrics.Factory metricsFactory;
 
     @Inject
-    public VelocityBeacmcAuth(ProxyServer proxyServer, Logger logger, Metrics.Factory metricsFactory, @DataDirectory Path dataDirectory) {
+    public VelocityBeacmcAuth(ProxyServer proxyServer,
+                              Logger logger,
+                              Metrics.Factory metricsFactory,
+                              @DataDirectory Path dataDirectory) {
         this.velocityProxyServer = proxyServer;
         this.dataDirectory = dataDirectory;
         this.velocityLogger = logger;
@@ -57,6 +61,7 @@ public final class VelocityBeacmcAuth {
                 .setServerLogger(new VelocityServerLogger(beacmcAuth))
                 .setPremiumProvider(new VelocityPremiumChangerProvider());
         beacmcAuth.onEnable();
+        BeacmcAuthProvider.setInstance(beacmcAuth);
 
         Config config = beacmcAuth.getConfig();
         Metrics metrics = getMetricsFactory().make(this, 23880);
