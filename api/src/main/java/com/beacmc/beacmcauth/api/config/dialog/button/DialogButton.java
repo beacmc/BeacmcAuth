@@ -1,7 +1,7 @@
 package com.beacmc.beacmcauth.api.config.dialog.button;
 
-import com.beacmc.beacmcauth.api.AdventureColor;
-import com.beacmc.beacmcauth.api.PlaceholderSupport;
+import com.beacmc.beacmcauth.api.util.AdventureColor;
+import com.beacmc.beacmcauth.api.util.PlaceholderSupport;
 import com.beacmc.beacmcauth.api.dialog.DialogManager;
 import com.github.retrooper.packetevents.protocol.chat.clickevent.OpenUrlClickEvent;
 import com.github.retrooper.packetevents.protocol.chat.clickevent.RunCommandClickEvent;
@@ -46,8 +46,8 @@ public class DialogButton implements PlaceholderSupport {
 
     public ActionButton createActionButton(DialogManager manager, @Nullable Map<String, ?> placeholders) {
         CommonButtonData commonButtonData = new CommonButtonData(
-                AdventureColor.miniMessage(parsePlaceholders(label, placeholders)),
-                AdventureColor.miniMessage(parsePlaceholders(tooltip, placeholders)),
+                AdventureColor.of(parsePlaceholders(label, placeholders)),
+                AdventureColor.of(parsePlaceholders(tooltip, placeholders)),
                 width
         );
 

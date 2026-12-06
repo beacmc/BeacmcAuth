@@ -1,6 +1,6 @@
 package com.beacmc.beacmcauth.api.dialog;
 
-import com.beacmc.beacmcauth.api.PlaceholderSupport;
+import com.beacmc.beacmcauth.api.util.PlaceholderSupport;
 import com.github.retrooper.packetevents.protocol.dialog.Dialog;
 import org.jetbrains.annotations.Nullable;
 

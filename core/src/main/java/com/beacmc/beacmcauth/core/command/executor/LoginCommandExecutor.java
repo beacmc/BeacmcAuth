@@ -58,7 +58,7 @@ public class LoginCommandExecutor implements CommandExecutor {
         cooldown.createCooldown(player.getLowercaseName(), 1_000);
 
         accountService.getProtectedPlayer(player).thenCompose(protectedPlayer -> {
-            if (!protectedPlayer.isRegister()) {
+            if (!protectedPlayer.isRegistered()) {
                 player.sendMessage(messages.getNotRegistered());
                 return CompletableFuture.completedFuture(null);
             }
@@ -101,7 +101,7 @@ public class LoginCommandExecutor implements CommandExecutor {
                 }
 
                 player.sendMessage(messages.getLoginSuccess());
-                player.sendTitle("&7", "&7", 0, 25, 0);
+                player.resetTitle();
 
                 return socialManager.startPlayerConfirmations(protectedPlayer)
                         .thenAccept(confirmation -> {

@@ -1,6 +1,6 @@
 package com.beacmc.beacmcauth.api.social.keyboard.button;
 
-import com.beacmc.beacmcauth.api.PlaceholderSupport;
+import com.beacmc.beacmcauth.api.util.PlaceholderSupport;
 import de.exlll.configlib.Configuration;
 import lombok.*;
 

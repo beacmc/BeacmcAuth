@@ -15,11 +15,13 @@ import java.util.regex.Pattern;
 public class BungeeMessage implements Message {
 
     private final String content;
+    private final BaseComponent parsed;
     private static final Pattern HOVER_PATTERN =
             Pattern.compile("\\{([^|]+)\\|hover:([^}]+)}");
 
     public BungeeMessage(String content) {
         this.content = content;
+        this.parsed = parseHover(content);
     }
 
     @Override
@@ -29,7 +31,7 @@ public class BungeeMessage implements Message {
 
     @Override
     public BaseComponent toBaseComponent() {
-        return parseHover(getContentRaw());
+        return parsed;
     }
 
     @Override

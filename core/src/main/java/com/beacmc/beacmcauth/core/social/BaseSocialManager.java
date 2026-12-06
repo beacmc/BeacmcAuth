@@ -181,9 +181,11 @@ public class BaseSocialManager implements SocialManager {
         final ServerPlayer serverPlayer = plugin.getProxy().getPlayer(player);
 
         if (serverPlayer != null) {
-            authManager.connectLobbyServer(serverPlayer);
-            accountService.performLogin(serverPlayer, player);
-            eventManager.fire(new AuthLoginEvent(player, serverPlayer));
+            return accountService.performLogin(serverPlayer, player).thenCompose(ignored -> {
+                authManager.connectLobbyServer(serverPlayer);
+                eventManager.fire(new AuthLoginEvent(player, serverPlayer));
+                return CompletableFuture.completedFuture(true);
+            });
         }
 
         return CompletableFuture.completedFuture(false);

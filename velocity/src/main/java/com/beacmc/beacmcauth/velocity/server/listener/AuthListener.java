@@ -5,6 +5,8 @@ import com.beacmc.beacmcauth.api.auth.AuthManager;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumChangerProvider;
 import com.beacmc.beacmcauth.api.auth.premium.PremiumPlayer;
 import com.beacmc.beacmcauth.api.config.Config;
+import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
+import com.beacmc.beacmcauth.api.event.Event;
 import com.beacmc.beacmcauth.api.logger.ServerLogger;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import com.beacmc.beacmcauth.core.util.UUIDFetcher;
@@ -47,7 +49,7 @@ public class AuthListener {
                     .whenComplete((ignored, error) -> {
                         try {
                             if (error != null) {
-                                logger.error("Premium login have error: " + error.getMessage());
+                                error.printStackTrace();
                             }
                         } finally {
                             continuation.resume();
@@ -57,16 +59,28 @@ public class AuthListener {
     }
 
     @Subscribe
-    public void onConnect(PlayerChooseInitialServerEvent event) {
-        ServerPlayer player = new VelocityServerPlayer(event.getPlayer());
-        authManager.onConnect(player).thenAccept(server -> {
-            if (server != null) {
-                event.setInitialServer(server.getOriginalServer());
-            }
-        }).exceptionally(e -> {
-            logger.debug(e.getMessage());
-            return null;
+    public EventTask onConnect(PlayerChooseInitialServerEvent event) {
+        return EventTask.withContinuation(continuation -> {
+            ServerPlayer player = new VelocityServerPlayer(event.getPlayer());
+            ConfigMessages messages = plugin.getConfig().getMessages();
+
+            authManager.onConnect(player).whenComplete((server, error) -> {
+                try {
+                    if (error != null) {
+                        error.printStackTrace();
+                        player.disconnect(messages.getInternalError());
+                        return;
+                    }
+
+                    if (server != null) {
+                        event.setInitialServer(server.getOriginalServer());
+                    }
+                } finally {
+                    continuation.resume();
+                }
+            });
         });
+
     }
 
     @Subscribe

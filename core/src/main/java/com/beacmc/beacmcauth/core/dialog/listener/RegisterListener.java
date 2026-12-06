@@ -53,21 +53,21 @@ public class RegisterListener implements DialogClickListener {
 
             ProtectedPlayer protectedPlayer = authPlayer.getPlayer();
 
-            if (protectedPlayer.isRegister()) return;
+            if (protectedPlayer.isRegistered()) return;
 
             boolean repeatPassword = config.isRegisterRepeatPassword();
             String firstPassword = nbt.getStringTagValueOrDefault("password", "");
             String secondPassword = nbt.getStringTagValueOrDefault("repeatPassword", "");
 
             if (cooldown.isCooldown(player.getLowercaseName())) {
-                Dialog dialog = buildDialogWithError(messages.getDialogCooldown(), repeatPassword);
+                Dialog dialog = createDialogWithError(messages.getDialogCooldown(), repeatPassword);
                 player.showDialog(dialog);
                 return;
             }
             cooldown.createCooldown(player.getLowercaseName(), 1_000);
 
             if (repeatPassword && secondPassword.isEmpty()) {
-                player.showDialog(buildDialogWithError(
+                player.showDialog(createDialogWithError(
                         messages.getDialogConfirmPassword(),
                         true
                 ));
@@ -75,7 +75,7 @@ public class RegisterListener implements DialogClickListener {
             }
 
             if (repeatPassword && !firstPassword.equals(secondPassword)) {
-                player.showDialog(buildDialogWithError(
+                player.showDialog(createDialogWithError(
                         messages.getDialogPasswordsDontMatch(),
                         true
                 ));
@@ -83,7 +83,7 @@ public class RegisterListener implements DialogClickListener {
             }
 
             if (firstPassword.isEmpty() || !config.getPasswordRegex().matcher(firstPassword).matches()) {
-                player.showDialog(buildDialogWithError(
+                player.showDialog(createDialogWithError(
                         messages.getDialogInvalidPassword(),
                         repeatPassword
                 ));
@@ -91,11 +91,11 @@ public class RegisterListener implements DialogClickListener {
             }
             accountService.register(protectedPlayer, firstPassword).thenAccept(ignored -> {
                 player.sendMessage(messages.getRegisterSuccess()
-                        .replace("%password%", firstPassword));
+                        .replace("%password%", firstPassword), false);
 
                 player.closeDialog();
 
-                player.sendTitle("&7", "&7", 0, 25, 0);
+                player.resetTitle();
                 songManager.stop(player.getUniqueId());
                 authManager.connectLobbyServer(player);
             }).exceptionally(e -> {
@@ -106,7 +106,7 @@ public class RegisterListener implements DialogClickListener {
         }
     }
 
-    private Dialog buildDialogWithError(String error, boolean repeatPassword) {
+    private Dialog createDialogWithError(String error, boolean repeatPassword) {
         Map<String, ?> placeholders = Map.of("%error%", error);
         RegisterDialogSettings registerDialogSettings = (RegisterDialogSettings) plugin.getConfig()
                 .getRegisterDialogSettings();

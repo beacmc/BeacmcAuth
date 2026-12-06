@@ -40,8 +40,14 @@ public class VelocityServerPlayer implements ServerPlayer {
     @Override
     public void sendMessage(String message) {
         if (isConnected()) {
-            logger.debug("Send message to player(" + player.getUsername() + "): " + message);
             player.sendMessage(messageProvider.createMessage(message).toComponent());
+        }
+    }
+
+    @Override
+    public void sendMessage(String message, boolean cache) {
+        if (isConnected()) {
+            player.sendMessage(messageProvider.createMessage(message, cache).toComponent());
         }
     }
 
@@ -83,9 +89,9 @@ public class VelocityServerPlayer implements ServerPlayer {
     }
 
     @Override
-    public void disconnect(String message) {
+    public void disconnect(String message, boolean cache) {
         logger.debug("Player( "+ player.getUsername() + ") disconnect for message: " + message);
-        player.disconnect(messageProvider.createMessage(message).toComponent());
+        player.disconnect(messageProvider.createMessage(message, cache).toComponent());
     }
 
     @Override

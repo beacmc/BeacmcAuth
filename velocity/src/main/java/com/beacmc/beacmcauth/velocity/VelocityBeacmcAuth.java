@@ -40,7 +40,10 @@ public final class VelocityBeacmcAuth {
     private final Metrics.Factory metricsFactory;
 
     @Inject
-    public VelocityBeacmcAuth(ProxyServer proxyServer, Logger logger, Metrics.Factory metricsFactory, @DataDirectory Path dataDirectory) {
+    public VelocityBeacmcAuth(ProxyServer proxyServer,
+                              Logger logger,
+                              Metrics.Factory metricsFactory,
+                              @DataDirectory Path dataDirectory) {
         this.velocityProxyServer = proxyServer;
         this.dataDirectory = dataDirectory;
         this.velocityLogger = logger;

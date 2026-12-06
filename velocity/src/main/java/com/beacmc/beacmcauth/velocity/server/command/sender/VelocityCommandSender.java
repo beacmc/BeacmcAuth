@@ -24,4 +24,9 @@ public class VelocityCommandSender implements CommandSender {
     public void sendMessage(String message) {
         commandSource.sendMessage(messageProvider.createMessage(message).toComponent());
     }
+
+    @Override
+    public void sendMessage(String message, boolean cache) {
+        commandSource.sendMessage(messageProvider.createMessage(message, cache).toComponent());
+    }
 }

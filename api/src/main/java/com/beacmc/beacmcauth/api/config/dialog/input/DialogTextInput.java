@@ -1,7 +1,7 @@
 package com.beacmc.beacmcauth.api.config.dialog.input;
 
-import com.beacmc.beacmcauth.api.AdventureColor;
-import com.beacmc.beacmcauth.api.PlaceholderSupport;
+import com.beacmc.beacmcauth.api.util.AdventureColor;
+import com.beacmc.beacmcauth.api.util.PlaceholderSupport;
 import com.github.retrooper.packetevents.protocol.dialog.input.Input;
 import com.github.retrooper.packetevents.protocol.dialog.input.TextInputControl;
 import de.exlll.configlib.Configuration;

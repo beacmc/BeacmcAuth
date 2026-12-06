@@ -56,7 +56,7 @@ public class AccountSettingClick implements ButtonClickListener {
                 return socialPlayer.sendPrivateMessage(socialMessages.getAccountNotLinked());
             }
 
-            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
+            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getUniqueId());
 
             if (player == null) {
                 return socialPlayer.sendPrivateMessage(socialMessages.getPlayerOffline());
@@ -114,7 +114,7 @@ public class AccountSettingClick implements ButtonClickListener {
             boolean banned = !protectedPlayer.isBanned();
             return accountService.switchBan(protectedPlayer, banned).thenCompose(ignored -> {
                 if (banned) {
-                    ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
+                    ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getUniqueId());
                     if (player != null) {
                         player.disconnect(config.getMessages().getAccountBanned());
                     }

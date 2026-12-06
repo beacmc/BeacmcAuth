@@ -1,4 +1,4 @@
-package com.beacmc.beacmcauth.api;
+package com.beacmc.beacmcauth.api.util;
 
 import org.jetbrains.annotations.Nullable;
 

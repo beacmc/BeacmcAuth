@@ -131,7 +131,7 @@ public class TelegramSocial extends BaseSocial<TelegramBot> {
             final ConfigMessages gameMessages = plugin.getConfig().getMessages();
 
             ConfirmationPlayer confirmationPlayer = socialManager.getConfirmationByPlayer(player);
-            ServerPlayer serverPlayer = plugin.getProxy().getPlayer(player.getLowercaseName());
+            ServerPlayer serverPlayer = plugin.getProxy().getPlayer(player.getUniqueId());
 
             if (serverPlayer == null) {
                 logger.debug("ServerPlayer for name(%s) is null".formatted(player.getLowercaseName()));

@@ -6,14 +6,13 @@ import lombok.*;
 
 @Getter
 @Setter
-@NoArgsConstructor
 @AllArgsConstructor
 @ToString
 @Builder
-public class LinkPlayer {
+public class LinkRequest {
 
-    SocialType socialType;
-    ProtectedPlayer player;
-    long id;
-    String code;
+    private final SocialType socialType;
+    private final ProtectedPlayer protectedPlayer;
+    private final long id;
+    private final String code;
 }

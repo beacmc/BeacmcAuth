@@ -14,6 +14,7 @@ import com.beacmc.beacmcauth.bungeecord.server.listener.AuthListener;
 import com.beacmc.beacmcauth.core.BaseBeacmcAuth;
 import lombok.Getter;
 import net.md_5.bungee.api.plugin.Plugin;
+import net.md_5.bungee.api.plugin.PluginManager;
 import org.bstats.bungeecord.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
@@ -54,15 +55,17 @@ public final class BungeeBeacmcAuth extends Plugin {
     }
 
     private void initCommands() {
-        this.getProxy().getPluginManager().registerCommand(this, new LoginCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new RegisterCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new AuthCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new ChangepasswordCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new LinkCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new PremiumCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new CrackCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new AltsCommand(beacmcAuth));
-        this.getProxy().getPluginManager().registerCommand(this, new LogoutCommand(beacmcAuth));
+        final PluginManager pm = this.getProxy().getPluginManager();
+
+        pm.registerCommand(this, new LoginCommand(beacmcAuth));
+        pm.registerCommand(this, new RegisterCommand(beacmcAuth));
+        pm.registerCommand(this, new AuthCommand(beacmcAuth));
+        pm.registerCommand(this, new ChangepasswordCommand(beacmcAuth));
+        pm.registerCommand(this, new LinkCommand(beacmcAuth));
+        pm.registerCommand(this, new PremiumCommand(beacmcAuth));
+        pm.registerCommand(this, new CrackCommand(beacmcAuth));
+        pm.registerCommand(this, new AltsCommand(beacmcAuth));
+        pm.registerCommand(this, new LogoutCommand(beacmcAuth));
     }
 
     @Override

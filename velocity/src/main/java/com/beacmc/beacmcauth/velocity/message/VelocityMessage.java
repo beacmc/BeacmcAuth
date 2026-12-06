@@ -1,6 +1,6 @@
 package com.beacmc.beacmcauth.velocity.message;
 
-import com.beacmc.beacmcauth.api.AdventureColor;
+import com.beacmc.beacmcauth.api.util.AdventureColor;
 import com.beacmc.beacmcauth.api.message.Message;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -12,12 +12,14 @@ import java.util.regex.Pattern;
 public class VelocityMessage implements Message {
 
     private final String content;
+    private final Component parsed;
     private static final Pattern HOVER_PATTERN =
             Pattern.compile("\\{([^|]+)\\|hover:([^}]+)}");
 
 
     public VelocityMessage(String content) {
         this.content = content;
+        this.parsed = parseHover(content);
     }
 
     @Override
@@ -32,7 +34,7 @@ public class VelocityMessage implements Message {
 
     @Override
     public Component toComponent() {
-        return parseHover(getContentRaw());
+        return parsed;
     }
 
     public static Component parseHover(String message) {

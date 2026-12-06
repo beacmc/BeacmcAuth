@@ -47,7 +47,7 @@ public class LinkCommand implements SocialCommand {
                 return socialPlayer.sendPrivateMessage(messages.getLinkCommandPlayerNotFound());
             }
 
-            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
+            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getUniqueId());
 
             if (player == null) {
                 return socialPlayer.sendPrivateMessage(messages.getLinkCommandPlayerOffline());

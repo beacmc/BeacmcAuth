@@ -4,6 +4,7 @@ import com.beacmc.beacmcauth.api.BeacmcAuth;
 import com.beacmc.beacmcauth.api.config.Config;
 import com.beacmc.beacmcauth.api.config.settings.ConfigMessages;
 import com.beacmc.beacmcauth.api.config.social.SocialConfig;
+import com.beacmc.beacmcauth.api.config.social.SocialMessages;
 import com.beacmc.beacmcauth.api.model.ProtectedPlayer;
 import com.beacmc.beacmcauth.api.server.player.ServerPlayer;
 import com.beacmc.beacmcauth.api.social.Social;
@@ -32,18 +33,23 @@ public class ConfirmationButtonClick implements ButtonClickListener {
         final SocialConfig socialConfig = social.getSocialConfig();
         final Config config = plugin.getConfig();
 
+        final SocialMessages messages = socialConfig.getMessages();
         if (args[0].equals("confirm-accept")) {
-
             ConfirmationPlayer confirmationPlayer = socialManager.getConfirmationByName(id);
             if (confirmationPlayer == null
                     || confirmationPlayer.getCurrentConfirmation() == null
                     || confirmationPlayer.getCurrentConfirmation().getType() != social.getType())
             {
-                socialPlayer.sendPrivateMessage(socialConfig.getMessages().getNoConfirmation());
+                socialPlayer.sendPrivateMessage(messages.getNoConfirmation());
                 return;
             }
 
-            socialPlayer.sendPrivateMessage(socialConfig.getMessages().getConfirmationSuccess());
+            if (!socialPlayer.checkAccountLink(confirmationPlayer.getPlayer())) {
+                socialPlayer.sendPrivateMessage(messages.getAccountNotLinked());
+                return;
+            }
+
+            socialPlayer.sendPrivateMessage(messages.getConfirmationSuccess());
             socialManager.nextConfirmationSocial(confirmationPlayer)
                     .thenAccept(result -> {
                         if (!result) {
@@ -59,21 +65,26 @@ public class ConfirmationButtonClick implements ButtonClickListener {
                     || confirmationPlayer.getCurrentConfirmation() == null
                     || confirmationPlayer.getCurrentConfirmation().getType() != social.getType())
             {
-                socialPlayer.sendPrivateMessage(socialConfig.getMessages().getNoConfirmation());
+                socialPlayer.sendPrivateMessage(messages.getNoConfirmation());
                 return;
             }
 
             ProtectedPlayer protectedPlayer = confirmationPlayer.getPlayer();
-            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
-            socialPlayer.sendPrivateMessage(socialConfig.getMessages().getConfirmationDenied());
+
+            if (!socialPlayer.checkAccountLink(protectedPlayer)) {
+                socialPlayer.sendPrivateMessage(messages.getAccountNotLinked());
+                return;
+            }
+
+            ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getUniqueId());
+            socialPlayer.sendPrivateMessage(messages.getConfirmationDenied());
 
             if (player != null) {
-                ConfigMessages messages = config.getMessages();
-                String disconnectMessage = switch (social.getType()) {
-                    case DISCORD ->  messages.getDiscordConfirmationDeniedDisconnect();
-                    case TELEGRAM -> messages.getTelegramConfirmationDeniedDisconnect();
-                };
-                player.disconnect(disconnectMessage);
+                ConfigMessages gameMessages = config.getMessages();
+                player.disconnect(switch (social.getType()) {
+                    case DISCORD ->  gameMessages.getDiscordConfirmationDeniedDisconnect();
+                    case TELEGRAM -> gameMessages.getTelegramConfirmationDeniedDisconnect();
+                });
             }
         }
     }

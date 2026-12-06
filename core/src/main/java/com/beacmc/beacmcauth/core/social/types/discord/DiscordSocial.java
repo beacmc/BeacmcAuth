@@ -155,7 +155,7 @@ public class DiscordSocial extends BaseSocial<JDA> {
     public CompletableFuture<Boolean> startConfirmation(ProtectedPlayer protectedPlayer) {
         SocialManager manager = plugin.getSocialManager();
         ConfirmationPlayer confirmationPlayer = manager.getConfirmationByPlayer(protectedPlayer);
-        ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getLowercaseName());
+        ServerPlayer player = plugin.getProxy().getPlayer(protectedPlayer.getUniqueId());
 
         if (player == null) {
             logger.debug("ServerPlayer for name(%s) is null".formatted(protectedPlayer.getLowercaseName()));
